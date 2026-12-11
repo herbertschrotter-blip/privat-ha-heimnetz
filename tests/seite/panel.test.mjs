@@ -1828,7 +1828,7 @@ test('Wächter einrichten: Home Assistant ohne Steckdose zeigt den Fehler im Fen
 test('Reiterleiste: am Handy Symbole, ab 700 px Text – Name bleibt als Tooltip und für Screenreader', async () => {
   const el = await seite(machHass());
   const knoepfe = [...el.shadowRoot.querySelectorAll('nav button')];
-  assert.deepEqual(knoepfe.map((b) => b.dataset.symbol), ['🏠', '⚡', '📱', '🌐', '📊', '📋', '🛡️', '⏻']);
+  assert.deepEqual(knoepfe.map((b) => b.dataset.symbol), ['🏠', '⚡', '📱', '🌐', '📊', '📋', '🛡️', '💤']);
   assert.equal(knoepfe[0].getAttribute('aria-label'), 'Übersicht');
   assert.equal(knoepfe[6].title, 'Wächter');
   const { readFileSync } = await import('node:fs');

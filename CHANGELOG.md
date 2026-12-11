@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [0.40.1]
+
+- Reiter Wake on LAN: Symbol 💤 statt ⏻ in der Reiterleiste (am Handy besser erkennbar).
+
 ## [0.40.0]
 
 **Wake on LAN** – neuer Reiter (Mockup 1.12 und 3.9, abgenommen am 11.12.2026):
@@ -16,7 +20,7 @@
   am Gerät abhaken (BIOS, Netzwerkkarte, Windows-Schnellstart, Linux, NAS, Fernseher), Test mit eigenem Magic Packet ins
   Heimnetz; bei Erfolg legt Heimnetz „Wake on LAN“ und auf Wunsch „Ping“ in Home Assistant an. Schlägt der Test fehl,
   nennt die Seite die offenen Punkte als erste Ursache.
-- Reiterleiste mit acht Reitern (Symbol ⏻); neue WebSocket-Befehle `wol`, `wol/kandidaten`, `wol/einschalten`,
+- Reiterleiste mit acht Reitern; neue WebSocket-Befehle `wol`, `wol/kandidaten`, `wol/einschalten`,
   `wol/plan`, `wol/haken`, `wol/pruefen`, `wol/hinzufuegen`; Einstellungsspeicher mit Schlüssel `wol`.
 
 ## [0.39.1]

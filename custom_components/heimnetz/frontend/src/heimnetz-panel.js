@@ -29,7 +29,7 @@ export const REITER = [
   ['wol', merke('Wake on LAN')], // 11.12.2026: Geräte einschalten (nur einschalten), Zeitpläne
 ]; // Namen deutsch (Schlüssel der Übersetzung), angezeigt über t()
 // Symbole der Reiterleiste: am Handy nur sie (Herbert, 18.11.2026), ab 700 px Breite der Text
-export const SYMBOL = { uebersicht: '🏠', speedtest: '⚡', geraete: '📱', internet: '🌐', verbrauch: '📊', protokoll: '📋', waechter: '🛡️', wol: '⏻' };
+export const SYMBOL = { uebersicht: '🏠', speedtest: '⚡', geraete: '📱', internet: '🌐', verbrauch: '📊', protokoll: '📋', waechter: '🛡️', wol: '💤' };
 const ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter, wol };
 const NEU_LADEN_MS = 60_000;
 const SCHNELL_MS = 5_000; // Wake on LAN: solange ein Gerät geweckt oder geprüft wird

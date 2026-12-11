@@ -8029,7 +8029,7 @@ function wolBlatt(p4) {
 }
 
 // src/heimnetz-panel.js
-var VERSION = true ? "0.40.0" : "entwicklung";
+var VERSION = true ? "0.40.1" : "entwicklung";
 var REITER = [
   ["uebersicht", merke("Übersicht")],
   ["speedtest", merke("Speedtest")],
@@ -8043,7 +8043,7 @@ var REITER = [
   ["wol", merke("Wake on LAN")]
   // 11.12.2026: Geräte einschalten (nur einschalten), Zeitpläne
 ];
-var SYMBOL4 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️", wol: "⏻" };
+var SYMBOL4 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️", wol: "💤" };
 var ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter, wol };
 var NEU_LADEN_MS = 6e4;
 var SCHNELL_MS = 5e3;
