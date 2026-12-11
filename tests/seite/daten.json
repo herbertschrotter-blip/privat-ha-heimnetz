@@ -4195,5 +4195,125 @@
     }
    ]
   }
+ },
+ "wol": {
+  "an": 1,
+  "gesamt": 1,
+  "naechstes": {
+   "t": 1797260400.0,
+   "name": "Server"
+  },
+  "geraete": [
+   {
+    "id": "914a1be291c1731f",
+    "name": "Server",
+    "symbol": "❓",
+    "zustand": "an",
+    "ip": "192.168.170.60",
+    "weg": "Kabel",
+    "hinweis": "",
+    "ping": true,
+    "box": true,
+    "seit": null,
+    "mac": "…:44:01",
+    "ziel": "255.255.255.255:9",
+    "streifen": [
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an",
+     "an"
+    ],
+    "plaene": [
+     "Mo–Fr 07:00"
+    ],
+    "weckt": null,
+    "fehler": null,
+    "ereignisse": [
+     {
+      "t": 1797006916.8449733,
+      "stufe": "info",
+      "text": "Server: nach 1:48 im Netz (Zeitplan)"
+     }
+    ]
+   }
+  ],
+  "plaene": [
+   {
+    "id": "4a7dee12",
+    "zeit": "07:00",
+    "tage": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "ohne_feiertage": false,
+    "nachsenden": true,
+    "warnen": true,
+    "an": true,
+    "geraet": "914a1be291c1731f",
+    "name": "Server",
+    "text": "Mo–Fr 07:00",
+    "naechstes": 1797260400.0
+   }
+  ],
+  "verlauf": [
+   {
+    "t": 1797006916.8449733,
+    "stufe": "info",
+    "text": "Server: nach 1:48 im Netz (Zeitplan)"
+   }
+  ],
+  "ohne": {
+   "n": 0,
+   "namen": []
+  },
+  "pruefung": null,
+  "aktiv": false
  }
 }

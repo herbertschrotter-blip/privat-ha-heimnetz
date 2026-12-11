@@ -64,6 +64,36 @@ const GLAS = `
 .glas-nav button { position: relative; padding-top: 7px; padding-bottom: 7px; }
 .glas-nav button::before { content: attr(data-symbol); font-size: 21px; line-height: 1; }
 .glas-nav button .nt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Wake on LAN (11.12.2026): Geräte als Liste, Zeile antippen klappt auf */
+.wl-kopfz, .wl-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1.2fr) auto; gap: 10px; align-items: center; }
+.wl-kopfz { font-size: 11px; color: var(--ink2); padding: 0 6px 6px; border-bottom: 1px solid var(--gridc); }
+.wl-r { padding: 9px 6px; border-bottom: 1px solid var(--gridc); cursor: pointer; font-size: 13px; }
+.wl-r:focus-visible { outline: 2px solid var(--blau); outline-offset: -2px; border-radius: 10px; }
+.wl-r.offen { background: rgba(127,127,127,.10); border-radius: 12px 12px 0 0; border-bottom: 0; }
+.wl-name { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.wl-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-name .punkt { margin: 0; flex: none; }
+.wl-k { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-mini .streifen { height: 8px; min-width: 0; }
+.wl-gruppe { font-size: 11px; color: var(--ink2); padding: 12px 6px 4px; letter-spacing: .02em; text-transform: uppercase; }
+.wl-detail { background: rgba(127,127,127,.10); border-radius: 0 0 12px 12px; padding: 4px 12px 12px; margin-bottom: 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; }
+.wl-ganz { grid-column: 1 / -1; margin-top: 6px; }
+.wl-ganz .streifen { height: 8px; min-width: 0; }
+.wl-achse { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink2); margin-top: 2px; }
+.wl-info { display: none; font-size: 12px; color: var(--ink2); padding-left: 18px; }
+.wl-k-knopf { padding: 5px 12px; font-size: 12px; white-space: nowrap; }
+.wl-rechts { display: flex; gap: 10px; align-items: center; }
+.wl-tage { flex-wrap: wrap; } .wl-tage button { min-width: 34px; }
+.wl-zg { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-width: 0; }
+.wl-ohne { border: 0; }
+@container (max-width: 600px) {
+  .wl-kopfz { display: none; }
+  .wl-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n a" "i i"; row-gap: 4px; }
+  .wl-r > .wl-name { grid-area: n; } .wl-r > .wl-aktion { grid-area: a; }
+  .wl-r > .wl-k, .wl-r > .wl-mini { display: none; }
+  .wl-r > .wl-info { grid-area: i; display: block; }
+  .wl-detail { grid-template-columns: minmax(0, 1fr); }
+}
 /* Wächter (18.11.2026) */
 .wa-glied, .wa-dose { align-items: flex-start; }
 .wa-klein { display: block; margin-top: 2px; }
@@ -121,7 +151,7 @@ const GLAS = `
 @container (min-width: 700px) {
   .seite { padding: 84px 28px 40px; }
   .glas-nav { top: 16px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 620px; }
-  .glas-nav.sieben { width: 700px; }
+  .glas-nav.sieben { width: min(820px, calc(100% - 24px)); } /* acht Reiter seit Wake on LAN (11.12.2026) */
   .glas-nav.sieben button { font-size: 13px; }
   .glas-nav button::before { content: none; }
   .glas-nav button .nt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }

@@ -32,6 +32,12 @@ export const WAECHTER_VORSCHLAG = {
 };
 
 /** hass mit callWS aus der Vorlage; `aufrufe` sammelt jede Nachricht. `sprache` = Sprache des Nutzers in HA. */
+export const WOL_KANDIDATEN = {
+  gut: [{ id: 'k1', name: 'Desktop-PC', symbol: '💻', ip: '192.168.170.61', weg: 'Kabel', aktiv: false, hinweis: '', mac: '…:07:B8', haken: { bios_wol: true } }],
+  weitere: [{ id: 'k2', name: 'Firmen-Laptop', symbol: '💻', ip: '192.168.170.92', weg: 'Kabel', aktiv: true, hinweis: 'standby', mac: '…:E2:5F', haken: {} }],
+  ausgeblendet: 12,
+};
+
 export function machHass({ admin = true, dunkel = true, sprache = 'de' } = {}) {
   const aufrufe = [];
   let bilder = 0;
@@ -106,6 +112,11 @@ export function machHass({ admin = true, dunkel = true, sprache = 'de' } = {}) {
       if (befehl === 'waechter/vorschlag') return WAECHTER_VORSCHLAG;
       if (befehl === 'waechter/speichern') { if (!msg.waechter.glieder.some((g) => g.dose)) throw new Error('Ohne Steckdose kann dieser Wächter nichts tun'); return { ok: true, id: 'w2' }; }
       if (befehl === 'waechter/aendern' || befehl === 'waechter/blinken') return { ok: true };
+      // Wake on LAN (1.12/3.9): Kandidaten wie die Integration, Befehle bestätigen nur
+      if (befehl === 'wol/kandidaten') return WOL_KANDIDATEN;
+      if (befehl === 'wol/einschalten') return { ok: true, ergebnis: 'gesendet' };
+      if (befehl === 'wol/plan') { if (msg.plan && !msg.plan.tage.length) throw new Error('Mindestens einen Tag wählen'); return { ok: true, id: 'p2' }; }
+      if (befehl.startsWith('wol/')) return { ok: true };
       if (befehl === 'warnungen/test') return { dienste: warnungen.ziel === 'keine' ? [] : warnungen.ziel === 'alle' ? ['mobile_app_handy'] : [warnungen.ziel] };
       if (!(befehl in DATEN)) throw new Error(`unbekannt: ${msg.type}`);
       return DATEN[befehl];

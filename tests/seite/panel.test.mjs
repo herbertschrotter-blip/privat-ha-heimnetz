@@ -162,7 +162,7 @@ test('alle Reiter rendern ohne Fehler und ohne „undefined“', async () => {
     assert.ok(!t.includes('Daten nicht abrufbar'), name);
   }
   const typen = new Set(hass.aufrufe.map((a) => a.type));
-  for (const b of ['uebersicht', 'speedtest', 'einstellungen', 'geraete', 'internet', 'verbrauch', 'protokoll', 'waechter']) {
+  for (const b of ['uebersicht', 'speedtest', 'einstellungen', 'geraete', 'internet', 'verbrauch', 'protokoll', 'waechter', 'wol']) {
     assert.ok(typen.has(`heimnetz/${b}`), b);
   }
 });
@@ -1303,7 +1303,7 @@ test('WU-0009: Kopf zeigt Box und Zugang; Internet über Mobilfunk mit Herkunfts
   const el = await seite(hass);
   await reiter(el, 'Speedtest'); // der große Kopf steht auf allen Reitern außer der Übersicht
   assert.match(el.shadowRoot.querySelector('.glas-kopf').textContent, new RegExp(DATEN.uebersicht.zugang.kopf));
-  assert.deepEqual(REITER.map(([k]) => k), ['uebersicht', 'speedtest', 'geraete', 'internet', 'verbrauch', 'protokoll', 'waechter']);
+  assert.deepEqual(REITER.map(([k]) => k), ['uebersicht', 'speedtest', 'geraete', 'internet', 'verbrauch', 'protokoll', 'waechter', 'wol']);
   await reiter(el, 'Internet');
   const zeile = el.shadowRoot.querySelector('.iq');
   assert.match(zeile.textContent, /Internet über Mobilfunk/);
@@ -1828,7 +1828,7 @@ test('Wächter einrichten: Home Assistant ohne Steckdose zeigt den Fehler im Fen
 test('Reiterleiste: am Handy Symbole, ab 700 px Text – Name bleibt als Tooltip und für Screenreader', async () => {
   const el = await seite(machHass());
   const knoepfe = [...el.shadowRoot.querySelectorAll('nav button')];
-  assert.deepEqual(knoepfe.map((b) => b.dataset.symbol), ['🏠', '⚡', '📱', '🌐', '📊', '📋', '🛡️']);
+  assert.deepEqual(knoepfe.map((b) => b.dataset.symbol), ['🏠', '⚡', '📱', '🌐', '📊', '📋', '🛡️', '⏻']);
   assert.equal(knoepfe[0].getAttribute('aria-label'), 'Übersicht');
   assert.equal(knoepfe[6].title, 'Wächter');
   const { readFileSync } = await import('node:fs');
@@ -2141,4 +2141,80 @@ test('festgehaltenes Popup bleibt beim Scrollen offen', async () => {
   assert.ok(el._kachel && el._kachel.fest);
   el.shadowRoot.querySelector('.scroll').dispatchEvent(new Event('scroll'));
   assert.ok(el._kachel && el._kachel.fest, 'bleibt offen');
+});
+
+// ── Wake on LAN (1.12/3.9, 11.12.2026) ──
+
+const knopfMit = (wurzel, text) => [...wurzel.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+
+test('Wake on LAN: Liste, Aufklappen, Einschalten und Zeitplan schicken die Befehle', async () => {
+  const hass = machHass();
+  const el = await seite(hass);
+  await reiter(el, 'Wake on LAN');
+  const w = el.shadowRoot;
+  const g = DATEN.wol.geraete[0];
+  assert.equal(w.querySelectorAll('.wl-r').length, DATEN.wol.geraete.length);
+  assert.match(text(el), /1 von 1 an/);
+  assert.match(text(el), /Mo–Fr 07:00/);
+  w.querySelector('.wl-r').click();
+  await el.updateComplete;
+  assert.ok(w.querySelector('.wl-detail'), 'Details aufgeklappt');
+  assert.match(w.querySelector('.wl-detail').textContent, new RegExp(g.mac));
+  // läuft schon: kein Einschalten-Knopf; aus: Knopf schickt den Befehl
+  assert.ok(!knopfMit(w.querySelector('.wl-r'), 'Einschalten'));
+  el._daten = { ...el._daten, wol: { ...DATEN.wol, geraete: [{ ...g, zustand: 'aus' }] } };
+  await el.updateComplete;
+  knopfMit(w.querySelector('.wl-r'), 'Einschalten').click();
+  await warten(10);
+  assert.ok(hass.aufrufe.some((a) => a.type === 'heimnetz/wol/einschalten' && a.geraet === g.id));
+  // Zeitplan: neu, Tag abwählen, speichern
+  knopfMit(w, '＋ Zeitplan').click();
+  await el.updateComplete;
+  assert.equal(el._blatt.art, 'wolplan');
+  knopfMit(blatt(el), 'Fr').click();
+  await el.updateComplete;
+  knopfMit(blatt(el), 'Speichern').click();
+  await warten(10);
+  const plan = hass.aufrufe.find((a) => a.type === 'heimnetz/wol/plan').plan;
+  assert.deepEqual([plan.geraet, plan.zeit, plan.tage], [g.id, '07:00', [0, 1, 2, 3]]);
+});
+
+test('Wake on LAN hinzufügen: Kandidaten, Haken, Prüfen, Hinzufügen', async () => {
+  const hass = machHass();
+  const el = await seite(hass);
+  await reiter(el, 'Wake on LAN');
+  await el.wolHinzu();
+  await el.updateComplete;
+  assert.equal(el._blatt.wahl, 'k1', 'erster guter Kandidat vorgewählt');
+  assert.match(blatt(el).textContent, /12 Handys, Tablets, Steckdosen/);
+  assert.match(blatt(el).textContent, /nur Standby/);
+  knopfMit(blatt(el), 'Weiter').click();
+  await el.updateComplete;
+  assert.match(blatt(el).textContent, /Schnellstart aus/);
+  assert.match(blatt(el).textContent, /5 Punkte offen/);
+  await el.wolHaken('schnellstart', true);
+  assert.deepEqual(hass.aufrufe.find((a) => a.type === 'heimnetz/wol/haken').haken, { bios_wol: true, schnellstart: true });
+  knopfMit(blatt(el), 'Weiter zum Test').click();
+  await el.updateComplete;
+  knopfMit(blatt(el), 'Prüfen starten').click();
+  await warten(10);
+  assert.ok(hass.aufrufe.some((a) => a.type === 'heimnetz/wol/pruefen' && a.was === 'start' && a.geraet === 'k1'));
+  // Ergebnis „ok“ von der Integration: Hinzufügen schickt den Befehl mit Ping
+  el._daten = { ...el._daten, wol: { ...DATEN.wol, pruefung: { id: 'k1', name: 'Desktop-PC', phase: 'ok', gesendet: 100, ende: 212, aus_seit: 90, warten_s: 300, haken: {}, eingerichtet: false } } };
+  await el.updateComplete;
+  assert.match(blatt(el).textContent, /Geklappt – Desktop-PC lässt sich wecken/);
+  knopfMit(blatt(el), 'Hinzufügen').click();
+  await warten(10);
+  const h = hass.aufrufe.find((a) => a.type === 'heimnetz/wol/hinzufuegen');
+  assert.deepEqual([h.geraet, h.ping], ['k1', true]);
+  assert.equal(el._blatt, null);
+});
+
+test('Wake on LAN: ohne Admin kein Einschalten, kein Zeitplan, kein Hinzufügen', async () => {
+  const el = await seite(machHass({ admin: false }));
+  await reiter(el, 'Wake on LAN');
+  el._daten = { ...el._daten, wol: { ...DATEN.wol, geraete: [{ ...DATEN.wol.geraete[0], zustand: 'aus' }] } };
+  await el.updateComplete;
+  const w = el.shadowRoot;
+  assert.ok(!knopfMit(w, 'Einschalten') && !knopfMit(w, 'Zeitplan') && !knopfMit(w, 'hinzufügen'));
 });

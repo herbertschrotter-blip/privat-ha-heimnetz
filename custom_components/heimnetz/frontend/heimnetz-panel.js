@@ -3358,6 +3358,36 @@ var GLAS = `
 .glas-nav button { position: relative; padding-top: 7px; padding-bottom: 7px; }
 .glas-nav button::before { content: attr(data-symbol); font-size: 21px; line-height: 1; }
 .glas-nav button .nt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Wake on LAN (11.12.2026): Geräte als Liste, Zeile antippen klappt auf */
+.wl-kopfz, .wl-r { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1.2fr) auto; gap: 10px; align-items: center; }
+.wl-kopfz { font-size: 11px; color: var(--ink2); padding: 0 6px 6px; border-bottom: 1px solid var(--gridc); }
+.wl-r { padding: 9px 6px; border-bottom: 1px solid var(--gridc); cursor: pointer; font-size: 13px; }
+.wl-r:focus-visible { outline: 2px solid var(--blau); outline-offset: -2px; border-radius: 10px; }
+.wl-r.offen { background: rgba(127,127,127,.10); border-radius: 12px 12px 0 0; border-bottom: 0; }
+.wl-name { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.wl-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-name .punkt { margin: 0; flex: none; }
+.wl-k { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-mini .streifen { height: 8px; min-width: 0; }
+.wl-gruppe { font-size: 11px; color: var(--ink2); padding: 12px 6px 4px; letter-spacing: .02em; text-transform: uppercase; }
+.wl-detail { background: rgba(127,127,127,.10); border-radius: 0 0 12px 12px; padding: 4px 12px 12px; margin-bottom: 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; }
+.wl-ganz { grid-column: 1 / -1; margin-top: 6px; }
+.wl-ganz .streifen { height: 8px; min-width: 0; }
+.wl-achse { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink2); margin-top: 2px; }
+.wl-info { display: none; font-size: 12px; color: var(--ink2); padding-left: 18px; }
+.wl-k-knopf { padding: 5px 12px; font-size: 12px; white-space: nowrap; }
+.wl-rechts { display: flex; gap: 10px; align-items: center; }
+.wl-tage { flex-wrap: wrap; } .wl-tage button { min-width: 34px; }
+.wl-zg { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-width: 0; }
+.wl-ohne { border: 0; }
+@container (max-width: 600px) {
+  .wl-kopfz { display: none; }
+  .wl-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n a" "i i"; row-gap: 4px; }
+  .wl-r > .wl-name { grid-area: n; } .wl-r > .wl-aktion { grid-area: a; }
+  .wl-r > .wl-k, .wl-r > .wl-mini { display: none; }
+  .wl-r > .wl-info { grid-area: i; display: block; }
+  .wl-detail { grid-template-columns: minmax(0, 1fr); }
+}
 /* Wächter (18.11.2026) */
 .wa-glied, .wa-dose { align-items: flex-start; }
 .wa-klein { display: block; margin-top: 2px; }
@@ -3415,7 +3445,7 @@ var GLAS = `
 @container (min-width: 700px) {
   .seite { padding: 84px 28px 40px; }
   .glas-nav { top: 16px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: 620px; }
-  .glas-nav.sieben { width: 700px; }
+  .glas-nav.sieben { width: min(820px, calc(100% - 24px)); } /* acht Reiter seit Wake on LAN (11.12.2026) */
   .glas-nav.sieben button { font-size: 13px; }
   .glas-nav button::before { content: none; }
   .glas-nav button .nt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
@@ -3858,7 +3888,7 @@ function t3(text, werte) {
   return werte ? vorlage.replace(/\{(\w+)\}/g, (ganz, k2) => k2 in werte ? String(werte[k2]) : ganz) : vorlage;
 }
 var merke = (text) => text;
-var tl = (liste) => liste.map(([k2, text]) => [k2, t3(text)]);
+var tl = (liste2) => liste2.map(([k2, text]) => [k2, t3(text)]);
 var EN = {
   // Rahmen der Seite
   "Übersicht": "Overview",
@@ -4749,7 +4779,162 @@ var EN = {
   "beim Ping ohne Tarif": "no plan for ping",
   "Tarif in ⚙ eintragen": "enter plan in ⚙",
   "Trend": "Trend",
-  "ab 2 Wochen": "from 2 weeks"
+  "ab 2 Wochen": "from 2 weeks",
+  // Wake on LAN (11.12.2026)
+  "Mo": "Mon",
+  "Di": "Tue",
+  "Mi": "Wed",
+  "Do": "Thu",
+  "Fr": "Fri",
+  "Sa": "Sat",
+  "So": "Sun",
+  "über WLAN: klappt nur, wenn das Gerät auch im WLAN geweckt werden kann (Fernseher: „Über Mobilgerät einschalten“)": "over Wi-Fi: only works if the device can be woken over Wi-Fi (TV: “Power on with mobile”)",
+  "Laptop: weckbar meist nur aus dem Standby, am Netzteil und mit Kabel oder Dock – nicht ausgeschaltet, nicht über WLAN. Darum besser ohne Zeitplan.": "Laptop: usually wakes only from sleep, on mains power and by cable or dock – not when shut down, not over Wi-Fi. So better without a schedule.",
+  "Fernseher": "TV",
+  "BIOS / UEFI": "BIOS / UEFI",
+  "beim Start mit Entf oder F2": "at start-up with Del or F2",
+  "Wake on LAN eingeschaltet": "Wake on LAN enabled",
+  "oft „Power On By PCI-E“, „PCIE Devices Power On“ oder „Wake on LAN“": "often “Power On By PCI-E”, “PCIE Devices Power On” or “Wake on LAN”",
+  "Tiefschlaf aus": "Deep sleep off",
+  "„Deep Sleep“ bzw. „ErP Ready“ auf Disabled – sonst bekommt die Netzwerkkarte keinen Strom": "“Deep Sleep” or “ErP Ready” set to Disabled – otherwise the network card gets no power",
+  "Netzwerkkarte": "Network card",
+  "Geräte-Manager → Netzwerkadapter": "Device Manager → Network adapters",
+  "Wake on Magic Packet an": "Wake on Magic Packet on",
+  "Erweitert → „Wake on Magic Packet“ = Aktiviert": "Advanced → “Wake on Magic Packet” = Enabled",
+  "Wecken aus dem Ausschalten an": "Wake from shutdown on",
+  "Erweitert → „Shutdown Wake-On-Lan“ (Realtek) bzw. „Wake from S5“": "Advanced → “Shutdown Wake-On-Lan” (Realtek) or “Wake from S5”",
+  "Gerät darf den Computer wecken": "Device may wake the computer",
+  "Energieverwaltung → „Gerät kann den Computer aus dem Standby aktivieren“": "Power Management → “Allow this device to wake the computer”",
+  "Schnellstart aus": "Fast startup off",
+  "Energieoptionen → „Schnellstart aktivieren“ aus – sonst ist „Herunterfahren“ kein echtes Aus": "Power Options → “Turn on fast startup” off – otherwise “Shut down” is not really off",
+  "Wake on LAN der Netzwerkkarte an": "Wake on LAN of the network card on",
+  "„ethtool -s <karte> wol g“, dauerhaft z. B. über NetworkManager „802-3-ethernet.wake-on-lan magic“": "“ethtool -s <card> wol g”, permanently e.g. via NetworkManager “802-3-ethernet.wake-on-lan magic”",
+  "Wake on LAN in den Einstellungen des NAS an": "Wake on LAN on in the NAS settings",
+  "Synology: Hardware & Energie → „WOL auf LAN aktivieren“; QNAP: Energie → „Wake on LAN“": "Synology: Hardware & Power → “Enable WOL on LAN”; QNAP: Power → “Wake on LAN”",
+  "Einschalten über das Netz erlaubt": "Power on over the network allowed",
+  "Samsung: Allgemein → Netzwerk → Experteneinstellungen → „Über Mobilgerät einschalten“; LG: „Mobil-TV ein“": "Samsung: General → Network → Expert Settings → “Power On with Mobile”; LG: “Mobile TV On”",
+  "nächstes Wecken {zeit} {name}": "next wake-up {zeit} {name}",
+  "läuft": "running",
+  "weckt …": "waking …",
+  "Einschalten": "Switch on",
+  "weckt seit {uhr}": "waking since {uhr}",
+  "nicht aufgewacht ({uhr})": "did not wake ({uhr})",
+  "im Netz": "online",
+  "an seit {zeit}": "on since {zeit}",
+  "aus seit {zeit}": "off since {zeit}",
+  "kein Ping eingerichtet": "no ping set up",
+  "antwortet": "responds",
+  "antwortet nicht": "no response",
+  "nicht in der Geräteliste": "not in the device list",
+  "kein Zeitplan": "no schedule",
+  "an {ziel}": "to {ziel}",
+  "vor 24 h": "24 h ago",
+  "Paket gesendet um {uhr}": "Packet sent at {uhr}",
+  "Ein PC braucht meist 1–3 Minuten, bis er antwortet · gilt bis {uhr} als unterwegs": "A PC usually needs 1–3 minutes to respond · counts as on its way until {uhr}",
+  "Kein Lebenszeichen nach dem Wecken": "No sign of life after waking",
+  "Meist liegt es am Gerät: Netzwerkkarte ohne Strom (BIOS „Deep Sleep“/„ErP“), Wecken in Windows aus oder Schnellstart an. Nach einem Stromausfall einmal von Hand starten. Gegenprobe: mit einem anderen PC im Netz wecken.": "Usually the device is the cause: network card without power (BIOS “Deep Sleep”/“ErP”), waking off in Windows or fast startup on. After a power cut, start it once by hand. Cross-check: wake it from another PC on the network.",
+  "Noch nichts geweckt.": "Nothing woken yet.",
+  "Zeitplan": "Schedule",
+  "{an} von {n} an": "{an} of {n} on",
+  "antippen für Details": "tap for details",
+  "letzte 24 h im Netz": "online in the last 24 h",
+  "Im Netz": "Online",
+  "Aus": "Off",
+  "Zeitpläne": "Schedules",
+  "nur einschalten · nur wenn es nicht schon läuft": "switch on only · only if not already running",
+  "nicht an Feiertagen": "not on public holidays",
+  "nächstes {zeit}": "next {zeit}",
+  "Zeitplan an": "Schedule on",
+  "Noch kein Zeitplan.": "No schedule yet.",
+  "Verlauf": "History",
+  "1 Gerät per Kabel ohne Wake on LAN": "1 wired device without Wake on LAN",
+  "{n} Geräte per Kabel ohne Wake on LAN": "{n} wired devices without Wake on LAN",
+  "Hinzufügen und prüfen ›": "Add and test ›",
+  "Was ist Wake on LAN?": "What is Wake on LAN?",
+  "Ein ausgeschalteter PC, Server oder Fernseher (ein Laptop meist nur aus dem Standby) lauscht mit seiner Netzwerkkarte auf ein „Magic Packet“ und startet, wenn es ankommt.": "A PC, server or TV that is switched off (a laptop usually only from sleep) listens with its network card for a “magic packet” and starts when it arrives.",
+  "Heimnetz führt durch das Einrichten: Gerät aus der Geräteliste wählen, Einstellungen am Gerät abhaken, testen – dann legt es in Home Assistant „Wake on LAN“ und „Ping“ an. Schon dort eingerichtete Geräte erscheinen von selbst.": "Heimnetz guides you through the setup: pick the device from the device list, tick off the settings on the device, test – then it creates “Wake on LAN” and “Ping” in Home Assistant. Devices already set up there appear by themselves.",
+  "Gerät aus der Geräteliste hinzufügen": "Add device from the device list",
+  "Gerät hinzufügen": "Add device",
+  "Geräte kommen aus der Integration „Wake on LAN“ von Home Assistant und werden über die Hardware-Adresse den Geräten der FRITZ!Box zugeordnet. „Einschalten“ drückt deren Knopf – das Paket schickt Home Assistant. „Im Netz“ kommt aus „Ping“ (wenn eingerichtet) und der Geräteliste der Box. Ausschalten kann Heimnetz nicht. Einschalten und Zeitpläne nur für Admins.": "Devices come from the Home Assistant integration “Wake on LAN” and are matched to the FRITZ!Box devices by hardware address. “Switch on” presses its button – Home Assistant sends the packet. “Online” comes from “Ping” (if set up) and the box’s device list. Heimnetz cannot switch off. Switching on and schedules for admins only.",
+  "Heimnetz schaltet zur Zeit ein – nur wenn das Gerät nicht schon läuft": "Heimnetz switches on at the time – only if the device is not already running",
+  "nur aus dem Standby, kein Zeitplan": "only from sleep, no schedule",
+  "Einschalten um": "Switch on at",
+  "An diesen Tagen": "On these days",
+  "Nicht an Feiertagen": "Not on public holidays",
+  "Österreich": "Austria",
+  "Kommt es nicht ins Netz": "If it does not come online",
+  "nach 5 Minuten": "after 5 minutes",
+  "einmal neu senden": "send once more",
+  "nur melden": "only report",
+  "Warnung, wenn es nicht klappt": "Warn if it fails",
+  "2 Vorbereiten": "2 Prepare",
+  "3 Prüfen": "3 Test",
+  "gerade online": "online now",
+  "nur Standby": "sleep only",
+  "WLAN – unsicher": "Wi-Fi – unreliable",
+  "Gerät suchen …": "Search device …",
+  "Gute Kandidaten": "Good candidates",
+  "per Kabel · PC, Server, NAS": "wired · PC, server, NAS",
+  "Kein PC oder Server per Kabel gefunden.": "No wired PC or server found.",
+  "Weitere": "Others",
+  "meist nicht weckbar": "usually cannot be woken",
+  "{n} Handys, Tablets, Steckdosen …": "{n} phones, tablets, plugs …",
+  "nicht weckbar · ausgeblendet": "cannot be woken · hidden",
+  "Ob ein Gerät Wake on LAN kann, meldet es nirgends – das zeigt erst der Test im 3. Schritt. Die Vorschläge kommen aus der Geräteliste der FRITZ!Box: Anschlussart, Hardware-Adresse und Art des Geräts.": "A device does not announce whether it supports Wake on LAN – only the test in step 3 shows it. The suggestions come from the FRITZ!Box device list: connection, hardware address and kind of device.",
+  "Diese Einstellungen macht man einmal am Gerät selbst. Heimnetz kann sie von außen nicht sehen – hake ab, was erledigt ist. Der Test im nächsten Schritt zeigt dann, ob es reicht.": "You make these settings once on the device itself. Heimnetz cannot see them from outside – tick off what is done. The test in the next step then shows whether it is enough.",
+  "Anzeige „im Netz“": "“Online” display",
+  "Ping dazu einrichten": "Also set up ping",
+  "legt in Home Assistant auch „Ping“ für diese Adresse an": "also creates “Ping” for this address in Home Assistant",
+  "1 Punkt offen": "1 item open",
+  "{n} Punkte offen": "{n} items open",
+  "Du kannst trotzdem prüfen – schlägt der Test fehl, zeigt Heimnetz sie als erste Ursache.": "You can test anyway – if the test fails, Heimnetz shows them as the first cause.",
+  "Fahr {name} jetzt herunter": "Shut down {name} now",
+  "Ganz normal herunterfahren (beim Laptop: Energiesparmodus). Heimnetz wartet, bis das Gerät aus dem Netz ist, und schickt dann das Magic Packet.": "Shut down as usual (laptop: sleep). Heimnetz waits until the device is off the network and then sends the magic packet.",
+  "Automatisch senden, sobald es aus ist": "Send automatically once it is off",
+  "sonst mit „Jetzt senden“": "otherwise with “Send now”",
+  "seit {uhr}": "since {uhr}",
+  "noch im Netz": "still online",
+  "{name} aus dem Netz": "{name} off the network",
+  "Magic Packet gesendet": "Magic packet sent",
+  "Wartet, bis das Gerät nicht mehr antwortet (höchstens 15 Minuten).": "Waiting until the device stops responding (at most 15 minutes).",
+  "Das Gerät ist nicht aus dem Netz gegangen": "The device did not go offline",
+  "Nach 15 Minuten antwortet es noch. Herunterfahren und nochmal prüfen.": "It still responds after 15 minutes. Shut it down and test again.",
+  "Wartet auf Antwort": "Waiting for a response",
+  "{a} von {b} · alle 5 s": "{a} of {b} · every 5 s",
+  "Ein PC braucht meist 1–3 Minuten bis zur ersten Antwort. Schau ruhig am Gerät, ob die Lüfter anlaufen.": "A PC usually needs 1–3 minutes to respond. Feel free to check whether the fans start.",
+  "{name} wieder im Netz": "{name} back online",
+  "nach {s} s": "after {s} s",
+  "Geklappt – {name} lässt sich wecken": "It worked – {name} can be woken",
+  "In Home Assistant eingerichtet – das Gerät steht jetzt in der Liste.": "Set up in Home Assistant – the device is now in the list.",
+  "Heimnetz legt in Home Assistant „Wake on LAN“ (Knopf „Einschalten“) und, wenn gewählt, „Ping“ an. Danach steht es in der Liste.": "Heimnetz creates “Wake on LAN” (button “Switch on”) and, if chosen, “Ping” in Home Assistant. Then it is in the list.",
+  "Keine Antwort": "No response",
+  "Woran es wahrscheinlich liegt": "Likely causes",
+  "im 2. Schritt offen": "open in step 2",
+  "LED an der Buchse aus, wenn das Gerät aus ist?": "Socket LED off when the device is off?",
+  "dann bekommt die Karte keinen Strom: BIOS „Deep Sleep“/„ErP“": "then the card gets no power: BIOS “Deep Sleep”/“ErP”",
+  "gleiches Netz, Paket ging raus": "same network, packet sent",
+  "in Ordnung": "fine",
+  "Gegenprobe: Mit einem anderen PC im Netz wecken (z. B. WakeMeOnLan). Klappt das auch nicht, liegt es sicher am Gerät.": "Cross-check: wake it from another PC on the network (e.g. WakeMeOnLan). If that fails too, the device is the cause.",
+  "Welches Gerät aus der Geräteliste soll sich wecken lassen?": "Which device from the device list should be wakeable?",
+  "Weiter zum Test": "On to the test",
+  "Jetzt senden": "Send now",
+  "Warten …": "Waiting …",
+  "Nicht hinzufügen": "Do not add",
+  "Hinzufügen": "Add",
+  "Fertig": "Done",
+  "Einstellungen prüfen": "Check settings",
+  "Nochmal testen": "Test again",
+  "Prüfen starten": "Start test",
+  "Wake on LAN hinzufügen": "Add Wake on LAN",
+  "Wake on LAN": "Wake on LAN",
+  "Wake on LAN: {fehler}": "Wake on LAN: {fehler}",
+  "{name} läuft schon": "{name} is already running",
+  "{name} wird schon geweckt": "{name} is already being woken",
+  "{name}: Paket gesendet": "{name}: packet sent",
+  "Zeitplan gespeichert": "Schedule saved",
+  "Zeitplan gelöscht": "Schedule deleted",
+  "Wake on LAN eingerichtet": "Wake on LAN set up",
+  "erst wenn das Gerät aus ist": "only once the device is off"
 };
 
 // src/format.js
@@ -4811,9 +4996,9 @@ function phase(sonne) {
 }
 
 // src/ansichten/teile.js
-function seg(liste, wert2, wahl, klein = true) {
+function seg(liste2, wert2, wahl2, klein = true) {
   return b2`<div class="seg ${klein ? "klein" : ""}" role="group">
-    ${liste.map(([k2, t7]) => b2`<button class=${k2 === wert2 ? "on" : ""} aria-pressed=${k2 === wert2 ? "true" : "false"} @click=${() => wahl(k2)}>${t7}</button>`)}
+    ${liste2.map(([k2, t7]) => b2`<button class=${k2 === wert2 ? "on" : ""} aria-pressed=${k2 === wert2 ? "true" : "false"} @click=${() => wahl2(k2)}>${t7}</button>`)}
   </div>`;
 }
 function kachel(titel, wert2, unter, klick) {
@@ -4862,8 +5047,8 @@ function punktfeld(p4, u3) {
   const wackelt = aus ? 0 : g2.wackelt || 0;
   const punkte = [];
   for (let i7 = 0; i7 < (g2.bekannt || 0); i7++) punkte.push(i7 < online - wackelt - neu ? "an" : i7 < online - neu ? "wa" : i7 < online ? "neu" : "");
-  const liste = () => gehe(p4, "geraete");
-  return b2`<div class="glas-panel lb-punktfeld" role="button" tabindex="0" aria-label=${t3("Geräteliste öffnen")} @click=${liste} @keydown=${taste(liste)}>
+  const liste2 = () => gehe(p4, "geraete");
+  return b2`<div class="glas-panel lb-punktfeld" role="button" tabindex="0" aria-label=${t3("Geräteliste öffnen")} @click=${liste2} @keydown=${taste(liste2)}>
     <div class="lb-pf-kopf"><span class="lb-pf-zahl">${aus ? "–" : online}<small> / ${t3("{n} Geräte online", { n: g2.bekannt || 0 })}</small></span>
       <span class="leise">${wackelt ? b2`<span class="amber">● ${wackelt === 1 ? t3("{n} wackelt", { n: wackelt }) : t3("{n} wackeln", { n: wackelt })}</span>` : t3("alle ruhig")}${neu ? b2` · <span class="blau">● ${t3("{n} neu", { n: neu })}</span>` : A}</span></div>
     <div class="lb-pf-punkte">${punkte.map((c4) => b2`<i class=${c4}></i>`)}</div>
@@ -5038,16 +5223,16 @@ function tip(g2, i7, d3, an, kennung = i7) {
 }
 function karte(p4, d3, u3, o7) {
   const m3 = d3.mitte;
-  const wahl = o7.wahl;
-  const dimm = !!wahl || o7.filter !== "alle";
-  const hebt = (g2) => wahl ? g2.id === wahl || g2.switch === wahl : passt(g2, o7.filter);
+  const wahl2 = o7.wahl;
+  const dimm = !!wahl2 || o7.filter !== "alle";
+  const hebt = (g2) => wahl2 ? g2.id === wahl2 || g2.switch === wahl2 : passt(g2, o7.filter);
   const weg = !d3.box_erreichbar;
   const inet = u3 && u3.leitung ? u3.leitung.knoten : null;
   const zg = inet ? inet[2] : null;
   const netzOk = inet ? inet[3].zustand === "gut" : false;
   const s4 = u3 && u3.speedtest;
   const r5 = d3.dot;
-  const auswaehlen = (id) => p4.setze("geraete", { karte: { ...o7, wahl: id === wahl ? null : id } }, false);
+  const auswaehlen = (id) => p4.setze("geraete", { karte: { ...o7, wahl: id === wahl2 ? null : id } }, false);
   const vpn = d3.vpn ? d3.vpn.geraete : [];
   const hover = [...d3.geraete.map((_2, i7) => `${i7}`), ...vpn.map((_2, i7) => `v${i7}`)].map((k2) => `svg:has(.nk-g[data-i="${k2}"]:hover) .nk-tip[data-i="${k2}"]{opacity:1}`).join("");
   const still = ruhig();
@@ -5072,7 +5257,7 @@ function karte(p4, d3, u3, o7) {
     <g>${d3.geraete.map((g2) => w`<g class="nk-draht z-${g2.zustand} ${hebt(g2) ? "gew" : ""}">
       <line class=${g2.kabel ? "nk-lan" : "nk-wlan"} x1=${g2.vx} y1=${g2.vy} x2=${g2.x} y2=${g2.y}></line>
       <line class="nk-fluss ${g2.kabel ? "" : "wlan"}" x1=${g2.vx} y1=${g2.vy} x2=${g2.x} y2=${g2.y} style="opacity:${(0.35 + Math.min(1, (g2.mbit || 50) / 600) * 0.6).toFixed(2)}"></line></g>`)}</g>
-    ${d3.switche.map((x2) => w`<g class="nk-sw nk-klick ${wahl === x2.id ? "gew" : ""}" role="button" tabindex="0" aria-label=${x2.text} aria-pressed=${wahl === x2.id ? "true" : "false"} @click=${() => auswaehlen(x2.id)} @keydown=${taste(() => auswaehlen(x2.id))}>
+    ${d3.switche.map((x2) => w`<g class="nk-sw nk-klick ${wahl2 === x2.id ? "gew" : ""}" role="button" tabindex="0" aria-label=${x2.text} aria-pressed=${wahl2 === x2.id ? "true" : "false"} @click=${() => auswaehlen(x2.id)} @keydown=${taste(() => auswaehlen(x2.id))}>
       <line class="nk-sw-draht" x1=${m3.x} y1=${m3.y} x2=${x2.x} y2=${x2.y}></line><line class="nk-fluss" x1=${m3.x} y1=${m3.y} x2=${x2.x} y2=${x2.y}></line>
       <rect class="nk-sw-kern" x=${x2.x - 13} y=${x2.y - 10} width="26" height="20" rx="5"></rect>
       <text class="nk-sym" x=${x2.x} y=${x2.y - 2} style="font-size:8px">⇄</text><text class="nk-sw-name" x=${x2.x} y=${x2.y + 6}>LAN ${x2.port}</text></g>`)}
@@ -5085,10 +5270,10 @@ function karte(p4, d3, u3, o7) {
       <circle class="nk-box" cx=${m3.x} cy=${m3.y} r="27"></circle><text class="nk-sym" style="font-size:20px" x=${m3.x} y=${m3.y - 4}>🛜</text>
       <text class="nk-name an" x=${m3.x} y=${m3.y + 15} style="font-weight:700">FRITZ!Box</text></g>
     <g>${d3.geraete.map((g2, i7) => {
-    const gr = wahl === g2.id ? r5 + 4 : r5;
+    const gr = wahl2 === g2.id ? r5 + 4 : r5;
     const puls = !still && (g2.zustand === "schwach" || g2.zustand === "neu") ? w`<circle cx=${g2.x} cy=${g2.y} r=${gr} fill="none" stroke=${g2.zustand === "neu" ? "var(--blau)" : "var(--amber)"} stroke-width="1.5"><animate attributeName="r" values="${gr};${gr + 9}" dur="1.8s" repeatCount="indefinite"></animate><animate attributeName="opacity" values=".8;0" dur="1.8s" repeatCount="indefinite"></animate></circle>` : A;
     return w`<g class="nk-g z-${g2.zustand} ${hebt(g2) ? "gew" : ""}" data-i=${i7} role="button" tabindex="0" aria-label=${`${g2.name} · ${t3(ZUSTAND[g2.zustand] || g2.zustand)}`}
-        aria-pressed=${wahl === g2.id ? "true" : "false"} @click=${() => auswaehlen(g2.id)} @keydown=${taste(() => auswaehlen(g2.id))}>${puls}
+        aria-pressed=${wahl2 === g2.id ? "true" : "false"} @click=${() => auswaehlen(g2.id)} @keydown=${taste(() => auswaehlen(g2.id))}>${puls}
         <circle class="nk-treffer" cx=${g2.x} cy=${g2.y} r=${gr + 8}></circle><circle class="nk-dot" cx=${g2.x} cy=${g2.y} r=${gr}></circle><text class="nk-sym" x=${g2.x} y=${g2.y + 0.5} style="font-size:${gr}px">${g2.symbol}</text>
         <text class="nk-name" x=${g2.x} y=${g2.y + gr + 10}>${g2.name}</text></g>`;
   })}</g>
@@ -5098,9 +5283,9 @@ function karte(p4, d3, u3, o7) {
       <text class="nk-sym" style="font-size:13px" x=${d3.vpn.x} y=${d3.vpn.y + 0.5}>🔐</text>
       <text class="nk-name an" style="font-weight:700" x=${d3.vpn.x} y=${d3.vpn.y - 21}>VPN · WireGuard</text></g>
       ${vpn.map((g2, i7) => w`<g class="nk-g z-vpn ${hebt(g2) ? "gew" : ""}" data-i="v${i7}" role="button" tabindex="0" aria-label=${`${g2.name} · VPN`}
-        aria-pressed=${wahl === g2.id ? "true" : "false"} @click=${() => auswaehlen(g2.id)} @keydown=${taste(() => auswaehlen(g2.id))}>
+        aria-pressed=${wahl2 === g2.id ? "true" : "false"} @click=${() => auswaehlen(g2.id)} @keydown=${taste(() => auswaehlen(g2.id))}>
         <line class="nk-vpn-draht duenn" x1=${g2.vx} y1=${g2.vy} x2=${g2.x} y2=${g2.y}></line>
-        <circle class="nk-treffer" cx=${g2.x} cy=${g2.y} r=${r5 + 8}></circle><circle class="nk-dot" cx=${g2.x} cy=${g2.y} r=${wahl === g2.id ? r5 + 4 : r5}></circle><text class="nk-sym" x=${g2.x} y=${g2.y + 0.5} style="font-size:${r5}px">${g2.symbol}</text>
+        <circle class="nk-treffer" cx=${g2.x} cy=${g2.y} r=${r5 + 8}></circle><circle class="nk-dot" cx=${g2.x} cy=${g2.y} r=${wahl2 === g2.id ? r5 + 4 : r5}></circle><text class="nk-sym" x=${g2.x} y=${g2.y + 0.5} style="font-size:${r5}px">${g2.symbol}</text>
         <text class="nk-name" x=${g2.x} y=${g2.y + r5 + 10}>${g2.name}</text></g>`)}` : A}
     ${d3.geraete.map((g2, i7) => tip(g2, i7, d3, false))}
     ${vpn.map((g2, i7) => tip(g2, i7, d3, false, `v${i7}`))}
@@ -5257,12 +5442,12 @@ function antwortleiste(d3) {
   const a3 = d3.antworten;
   if (!a3 || !d3.gesamt) return A;
   const e6 = d3.einheit;
-  const TAGE2 = wochentage(true);
+  const TAGE3 = wochentage(true);
   const da = a3.wochen.filter((w2) => w2 != null);
   const besser = d3.trend_besser ?? null;
   const wert2 = (v2, lage) => b2`<b>${lage != null ? b2`<i class="st-farbe" style="background:${farbe(lage)}"></i>` : A}${v2 != null ? zahl(v2) : "–"}<small> ${e6}</small></b>`;
   return b2`<div class="st-antw">
-    <div><small>${t3("Jetzt typisch")}</small>${wert2(a3.jetzt, a3.jetzt_lage)}<span>${TAGE2[a3.tag]} ${t3("{h} Uhr", { h: a3.stunde })}</span></div>
+    <div><small>${t3("Jetzt typisch")}</small>${wert2(a3.jetzt, a3.jetzt_lage)}<span>${TAGE3[a3.tag]} ${t3("{h} Uhr", { h: a3.stunde })}</span></div>
     <div><small>${a3.gleich_stunde != null ? t3("Ab {h} Uhr", { h: a3.gleich_stunde }) : t3("Die nächsten 12 Stunden")}</small>
       ${a3.gleich_stunde != null ? wert2(a3.gleich, a3.gleich_lage) : b2`<b>${a3.jetzt != null && !a3.vorschau_leer ? "=" : "–"}</b>`}
       <span>${a3.gleich_stunde != null ? a3.gleich_besser ? t3("wieder schnell") : t3("langsamer") : a3.jetzt == null ? t3("keine Messung um diese Zeit") : a3.vorschau_leer ? t3("keine Messungen") : t3("bleibt so")}</span></div>
@@ -5278,14 +5463,14 @@ function speedtest(p4, d3) {
   const l4 = d3.letzte;
   const la = d3.letzte_anteil || {};
   const tagWahl = o7.datum ? null : o7.tag;
-  const TAGE2 = wochentage(true);
+  const TAGE3 = wochentage(true);
   const a3 = d3.antworten || {};
   const ist = (x2, wd, h3) => !!x2 && x2[0] === wd && x2[1] === h3;
-  const raster = d3.raster.map((reihe, wd) => b2`<button class="tag ${tagWahl === wd ? "on" : ""}" title=${t3("Tagesverlauf {tag}", { tag: TAGE2[wd] })}
-    @click=${() => p4.setze("speedtest", { tag: wd, datum: null, stunde: null })}>${TAGE2[wd]}</button>${reihe.map((z2, h3) => z2.anzahl ? b2`<i class="kachel ${p4._kachel && p4._kachel.fest && p4._kachel.tag === wd && p4._kachel.stunde === h3 ? "wahl" : ""} ${a3.tag === wd && a3.stunde === h3 ? "jetzt" : ""} ${ist(a3.beste, wd, h3) ? "best" : ""} ${ist(a3.schwaechste, wd, h3) ? "schlecht" : ""}" data-k="${wd}-${h3}"
-      style="background:${farbe(z2.lage)}" aria-label=${`${TAGE2[wd]} ${stunden(h3)}: ${t3("Median {wert} ({n} Messungen)", { wert: `${zahl(z2.median, 1)} ${d3.einheit}`, n: z2.anzahl })}`}
+  const raster = d3.raster.map((reihe2, wd) => b2`<button class="tag ${tagWahl === wd ? "on" : ""}" title=${t3("Tagesverlauf {tag}", { tag: TAGE3[wd] })}
+    @click=${() => p4.setze("speedtest", { tag: wd, datum: null, stunde: null })}>${TAGE3[wd]}</button>${reihe2.map((z2, h3) => z2.anzahl ? b2`<i class="kachel ${p4._kachel && p4._kachel.fest && p4._kachel.tag === wd && p4._kachel.stunde === h3 ? "wahl" : ""} ${a3.tag === wd && a3.stunde === h3 ? "jetzt" : ""} ${ist(a3.beste, wd, h3) ? "best" : ""} ${ist(a3.schwaechste, wd, h3) ? "schlecht" : ""}" data-k="${wd}-${h3}"
+      style="background:${farbe(z2.lage)}" aria-label=${`${TAGE3[wd]} ${stunden(h3)}: ${t3("Median {wert} ({n} Messungen)", { wert: `${zahl(z2.median, 1)} ${d3.einheit}`, n: z2.anzahl })}`}
       role="button" tabindex="0" @mouseenter=${() => p4.kachelZeigen(wd, h3, false)} @mouseleave=${() => p4.kachelWeg(false)}
-      @click=${() => p4.kachelZeigen(wd, h3, true)} @keydown=${taste(() => p4.kachelZeigen(wd, h3, true))}></i>` : b2`<i class="ohne" title=${`${TAGE2[wd]} ${stunden(h3)}: ${t3("keine Messung")}`}></i>`)}`);
+      @click=${() => p4.kachelZeigen(wd, h3, true)} @keydown=${taste(() => p4.kachelZeigen(wd, h3, true))}></i>` : b2`<i class="ohne" title=${`${TAGE3[wd]} ${stunden(h3)}: ${t3("keine Messung")}`}></i>`)}`);
   return b2`
     <div class="glas-raster">
       ${kachel(t3("Download zuletzt"), l4 ? b2`${zahl(l4.down)}<small> Mbit/s</small>` : "–", l4 ? `${prozent(la.down)} · ${zeit(l4.t)}` : t3("noch keine Messung"))}
@@ -5446,8 +5631,8 @@ function loeschenTeil(p4, m3) {
 }
 var BELASTET_KURZ = { aus: merke("zählt nicht"), halb: merke("zählt ¼"), mit: merke("belastet") };
 function kachelPopup(p4) {
-  const k2 = p4._kachel, o7 = p4._opt.speedtest, d3 = k2.daten, TAGE2 = wochentage(true);
-  const kopf = b2`<div class="kp-kopf"><b>${TAGE2[k2.tag]} ${stunden(k2.stunde)} · ${GROESSE_NAME[o7.groesse]}</b>
+  const k2 = p4._kachel, o7 = p4._opt.speedtest, d3 = k2.daten, TAGE3 = wochentage(true);
+  const kopf = b2`<div class="kp-kopf"><b>${TAGE3[k2.tag]} ${stunden(k2.stunde)} · ${GROESSE_NAME[o7.groesse]}</b>
     ${k2.fest ? b2`<button class="zu-k" title=${t3("Schließen")} aria-label=${t3("Schließen")} @click=${() => p4.kachelWeg(true)}>✕</button>` : b2`<span class="leise">${zeitraum(o7.tage)}</span>`}</div>`;
   const inhalt = k2.fehler ? b2`<div class="kp-werte">${t3("Nicht abrufbar: {fehler}", { fehler: k2.fehler })}</div>` : !d3 ? b2`<div class="kp-werte">${t3("lädt …")}</div>` : b2`<div class="kp-werte">Median <b>${zahl(d3.median, 1)} ${d3.einheit}</b> · ${t3("niedrigste {min} · höchste {max}", { min: zahl(d3.min, 1), max: zahl(d3.max, 1) })} · ${t3("{n} gezählt", { n: d3.anzahl })}${d3.belastet ? ` · ${t3("{n} belastet", { n: d3.belastet })} (${t3(BELASTET_KURZ[o7.grundlast])})` : ""}</div>
       <div class="kp-liste"><table class="t"><tr><th>${t3("Wann")}</th><th>Server</th><th class="r">${d3.einheit}</th><th>${t3("Netz")}</th><th class="r">Signal</th><th class="r">${t3("Grundlast")}</th><th></th></tr>
@@ -5455,7 +5640,7 @@ function kachelPopup(p4) {
           <td>${m3.netz ?? "–"}</td><td class="r">${m3.rsrp != null ? zahl(m3.rsrp) : "–"}</td>
           <td class="r">${zahl(m3.last, 1)}</td><td>${m3.belastet ? b2`<span class="badge amber-b">${t3(BELASTET_KURZ[o7.grundlast])}</span>` : A}</td></tr>`)}
       </table></div>${d3.weitere ? b2`<div class="leise">${t3("… und {n} ältere", { n: d3.weitere })}</div>` : A}`;
-  return b2`<div class="kpop glas-panel ${k2.fest ? "fest" : ""}" role="dialog" aria-label=${`${t3("Messungen")} ${TAGE2[k2.tag]} ${stunden(k2.stunde)}`}>${kopf}${inhalt}</div>`;
+  return b2`<div class="kpop glas-panel ${k2.fest ? "fest" : ""}" role="dialog" aria-label=${`${t3("Messungen")} ${TAGE3[k2.tag]} ${stunden(k2.stunde)}`}>${kopf}${inhalt}</div>`;
 }
 var WOCHENTAGE = [
   merke("alle Montage"),
@@ -5474,7 +5659,7 @@ function datumText(iso, vorTagen) {
 function tagesverlauf(p4, d3) {
   const o7 = p4._opt.speedtest, v2 = d3.verlauf, ein = d3.einheit;
   const offen2 = o7.datum || o7.tag != null;
-  const wahl = b2`<div class="leiste">
+  const wahl2 = b2`<div class="leiste">
     ${seg(wochentage(true).map((x3, i7) => [i7, x3]), o7.datum ? null : o7.tag, (i7) => p4.setze("speedtest", { tag: i7, datum: null, stunde: null }))}
     <select style="font-size:12px;padding:5px 8px" aria-label=${t3("Datum")} @change=${(e6) => p4.setze("speedtest", { datum: e6.target.value || null, tag: null, stunde: null })}>
       <option value="" ?selected=${!o7.datum}>${t3("oder Datum …")}</option>
@@ -5484,16 +5669,16 @@ function tagesverlauf(p4, d3) {
     ${offen2 ? b2`<button class="chip glas-panel" title=${t3("Verlauf schließen")} @click=${() => p4.setze("speedtest", { tag: null, datum: null, stunde: null })}>✕</button>` : A}
   </div>`;
   if (!offen2) {
-    return b2`<div class="tv"><div class="gruppe">${t3("Tagesverlauf")}</div>${wahl}
+    return b2`<div class="tv"><div class="gruppe">${t3("Tagesverlauf")}</div>${wahl2}
       <p class="hinweis">${t3("Tipp auf einen Wochentag (auch links im Raster) oder wähle ein Datum: Median je Stunde, dazu die niedrigste und höchste Messung.")}</p></div>`;
   }
   if (!v2 || (o7.datum ? v2.datum !== o7.datum : v2.tag !== o7.tag)) {
-    return b2`<div class="tv"><div class="gruppe">${t3("Tagesverlauf")}</div>${wahl}<div class="leer">${p4._laedt ? t3("lädt …") : t3("Verlauf nicht geladen.")}</div></div>`;
+    return b2`<div class="tv"><div class="gruppe">${t3("Tagesverlauf")}</div>${wahl2}<div class="leer">${p4._laedt ? t3("lädt …") : t3("Verlauf nicht geladen.")}</div></div>`;
   }
   const s4 = v2.stunden, mit = s4.map((x3, h3) => [h3, x3]).filter(([, x3]) => x3.anzahl);
   const titel = o7.datum ? datumText(o7.datum, d3.tage_liste.find((x3) => x3.datum === o7.datum)?.vor_tagen) : `${t3(WOCHENTAGE[o7.tag])} · ${zeitraum(o7.tage)}`;
   const kopf = b2`<div class="gruppe">${t3("Tagesverlauf")} · ${GROESSE_NAME[d3.groesse]} · ${titel}</div>`;
-  if (!mit.length) return b2`<div class="tv">${kopf}${wahl}<div class="leer">${t3("An diesem Tag keine gezählte Messung.")}</div></div>`;
+  if (!mit.length) return b2`<div class="tv">${kopf}${wahl2}<div class="leer">${t3("An diesem Tag keine gezählte Messung.")}</div></div>`;
   const W3 = 720, H4 = 230, L4 = 40, R2 = 10, O = 14, U = 26, B2 = W3 - L4 - R2, HH = H4 - O - U, sw = B2 / 24;
   const tarif = d3.groesse !== "ping" ? d3.tarif : null;
   const ymax = Math.ceil(Math.max(tarif || 0, ...mit.map(([, x3]) => x3.max)) * 1.08 / 10) * 10 || 10;
@@ -5532,7 +5717,7 @@ function tagesverlauf(p4, d3) {
   const st = o7.stunde, gew = st != null ? s4[st] : null;
   const anzahl2 = (n4) => t3(n4 === 1 ? "{n} Messung" : "{n} Messungen", { n: n4 });
   const info2 = st != null ? gew.anzahl ? b2`<b>${stunden(st)}:</b> Median <b>${zahl(gew.median)} ${ein}</b>${gew.anzahl > 1 ? ` · ${t3("niedrigste {min} · höchste {max}", { min: zahl(gew.min), max: zahl(gew.max) })}` : ""} · ${anzahl2(gew.anzahl)}${gew.glatt != null ? ` · ${t3("geglättet {wert}", { wert: zahl(gew.glatt) })}` : ""}` : b2`<b>${stunden(st)}:</b> ${t3("keine Messung")}` : b2`<span class="leise">${v2.beste != null ? `${t3("Beste Stunde {stunde} ({wert})", { stunde: stunden(v2.beste), wert: `${zahl(s4[v2.beste].median)} ${ein}` })} · ${t3("schwächste {stunde} ({wert})", { stunde: stunden(v2.schwaechste), wert: `${zahl(s4[v2.schwaechste].median)} ${ein}` })} · ` : ""}${t3("Tipp auf eine Stunde zeigt die Werte")}</span>`;
-  return b2`<div class="tv">${kopf}${wahl}
+  return b2`<div class="tv">${kopf}${wahl2}
     <svg viewBox="0 0 ${W3} ${H4}" role="group" aria-label=${`${t3("Tagesverlauf")} ${GROESSE_NAME[d3.groesse]}`}>
       ${[0, 0.25, 0.5, 0.75, 1].map((f3) => w`<line class="gitter" x1=${L4} x2=${W3 - R2} y1=${y4(ymax * f3)} y2=${y4(ymax * f3)}></line><text x=${L4 - 6} y=${y4(ymax * f3) + 4} text-anchor="end">${zahl(ymax * f3)}</text>`)}
       ${tarif ? w`<line class="tarif" x1=${L4} x2=${W3 - R2} y1=${y4(tarif)} y2=${y4(tarif)}></line><text x=${W3 - R2 - 4} y=${y4(tarif) - 5} text-anchor="end">${t3("Tarif {wert}", { wert: zahl(tarif) })}</text>` : A}
@@ -5696,7 +5881,7 @@ function passt2(g2, filter, suche) {
 }
 function geraete(p4, d3) {
   const o7 = p4._opt.geraete;
-  const liste = d3.geraete.filter((g2) => passt2(g2, o7.filter, o7.suche));
+  const liste2 = d3.geraete.filter((g2) => passt2(g2, o7.filter, o7.suche));
   const nachArt = o7.nach === "art";
   return b2`<div class="glas-panel block">
     <div class="block-kopf"><h3>${t3("Geräte im Heimnetz")}</h3><span class="leise">${t3("{n} von {gesamt} online · letzte 24 h", { n: d3.online, gesamt: d3.bekannt })}</span></div>
@@ -5704,7 +5889,7 @@ function geraete(p4, d3) {
     <div class="leiste">${seg(tl(FILTER2), o7.filter, (v2) => p4.setze("geraete", { filter: v2 }, false))}
       <input class="suche" placeholder=${t3("Suchen (Name oder IP)")} .value=${o7.suche} @input=${(e6) => p4.setze("geraete", { suche: e6.target.value }, false)}></div>
     ${!d3.box_erreichbar ? b2`<p class="fein">${t3("Die FRITZ!Box antwortet nicht – die Liste zeigt den letzten bekannten Stand.")}</p>` : A}
-    ${liste.length ? (nachArt ? d3.gruppen_art || [] : d3.gruppen || []).map((gr) => gruppe(p4, gr, liste.filter((g2) => (nachArt ? g2.kat : g2.verbindung) === gr.name), nachArt)) : b2`<div class="leer">${t3("Kein Gerät passt.")}</div>`}
+    ${liste2.length ? (nachArt ? d3.gruppen_art || [] : d3.gruppen || []).map((gr) => gruppe(p4, gr, liste2.filter((g2) => (nachArt ? g2.kat : g2.verbindung) === gr.name), nachArt)) : b2`<div class="leer">${t3("Kein Gerät passt.")}</div>`}
     <div class="gk-achse"><span></span><div class="achse"><span>${t3("vor {n} h", { n: 24 })}</span><span>${t3("jetzt")}</span></div></div>
     <p class="hinweis">${t3("Punkt: grün online, grau offline, amber wackelt, blau neu. Streifen: grün = im Heimnetz, schraffiert = keine Aufzeichnung. Das WLAN-Band kennt die Box nur bei verbundenen Geräten. „🔐 VPN (WireGuard)“ sind Geräte, die sich von unterwegs über VPN mit deiner Box verbinden. Tippen öffnet den Verlauf.")}</p>
   </div>`;
@@ -6473,9 +6658,9 @@ function gemerkt() {
   }
 }
 var sicher = (t7) => String(t7 ?? "").replace(/[&<>"']/g, (c4) => `&#${c4.charCodeAt(0)};`);
-function grundlage(wahl, dunkel) {
-  if (wahl === "auto") return { ...GRUNDLAGEN[dunkel ? "grau" : "bmap"], abdunkeln: dunkel };
-  return { ...Object.hasOwn(GRUNDLAGEN, wahl) ? GRUNDLAGEN[wahl] : GRUNDLAGEN.bmap, abdunkeln: false };
+function grundlage(wahl2, dunkel) {
+  if (wahl2 === "auto") return { ...GRUNDLAGEN[dunkel ? "grau" : "bmap"], abdunkeln: dunkel };
+  return { ...Object.hasOwn(GRUNDLAGEN, wahl2) ? GRUNDLAGEN[wahl2] : GRUNDLAGEN.bmap, abdunkeln: false };
 }
 var HeimnetzKarte = class extends i4 {
   // `sprache` nur, damit die Karte bei einem Wechsel der Sprache neu beschriftet
@@ -6618,10 +6803,10 @@ var HeimnetzKarte = class extends i4 {
     this._kacheln?.remove();
     this._kacheln = L3.tileLayer(g2.url, { maxZoom: 19, attribution: g2.quelle(), className: g2.abdunkeln ? "kachel-dunkel" : "" }).addTo(this._karte);
   }
-  _waehlen(wahl) {
-    this._wahl = wahl;
+  _waehlen(wahl2) {
+    this._wahl = wahl2;
     try {
-      localStorage.setItem(SPEICHER, wahl);
+      localStorage.setItem(SPEICHER, wahl2);
     } catch {
     }
   }
@@ -6662,17 +6847,17 @@ var HeimnetzKarte = class extends i4 {
   }
   /** Funkmasten aus OpenStreetMap: graue Dreiecke, der passende orange umrandet und beschriftet. */
   _osmZeichnen() {
-    const e6 = this._osmEbene, liste = this.daten?.osm || [];
+    const e6 = this._osmEbene, liste2 = this.daten?.osm || [];
     if (!e6) return;
     e6.clearLayers();
     if (this._osmQuelle) this._karte.attributionControl.removeAttribution(this._osmQuelle);
     this._osmQuelle = null;
-    if (!this._osm || !liste.length) return;
+    if (!this._osm || !liste2.length) return;
     if (grundlage(this._wahl, this.dunkel).url !== GRUNDLAGEN.osm.url) {
       this._osmQuelle = QUELLE_OSM_MASTEN();
       this._karte.attributionControl.addAttribution(this._osmQuelle);
     }
-    for (const [i7, o7] of liste.entries()) {
+    for (const [i7, o7] of liste2.entries()) {
       const gross = o7.passt ? [22, 20] : [16, 15];
       const m3 = L3.marker(o7.ort, {
         keyboard: false,
@@ -6791,13 +6976,13 @@ function mobilfunk(p4, d3) {
     </div>`;
 }
 function modemBlock(m3) {
-  const zeilen = (titel, liste) => liste.length ? b2`<div><div class="m-gruppe">${titel}</div>
-    ${liste.map(([n4, w2]) => b2`<div class="m-zeile"><span>${n4}</span><span>${w2}</span></div>`)}</div>` : A;
+  const zeilen2 = (titel, liste2) => liste2.length ? b2`<div><div class="m-gruppe">${titel}</div>
+    ${liste2.map(([n4, w2]) => b2`<div class="m-zeile"><span>${n4}</span><span>${w2}</span></div>`)}</div>` : A;
   return b2`<div class="glas-panel block modem-daten">
     <div class="block-kopf"><h3>${t3("Daten vom Modem")}</h3><span class="leise">${t3("gezählt vom Modem, nicht von der FRITZ!Box")}</span></div>
     ${m3.mengen.length ? b2`<table class="m-mengen"><thead><tr><th>${t3("Datenmenge")}</th><th>Download</th><th>Upload</th></tr></thead>
       <tbody>${m3.mengen.map((z2) => b2`<tr><td>${z2.name}</td><td>${z2.down}</td><td>${z2.up}</td></tr>`)}</tbody></table>` : A}
-    <div class="m-spalten">${zeilen(t3("Verbindung"), m3.verbindung)}${zeilen(t3("Fähigkeiten"), m3.faehigkeiten)}</div>
+    <div class="m-spalten">${zeilen2(t3("Verbindung"), m3.verbindung)}${zeilen2(t3("Fähigkeiten"), m3.faehigkeiten)}</div>
   </div>`;
 }
 function stufen(n4, lage) {
@@ -7095,13 +7280,13 @@ function ticket(p4, m3) {
 function meldungenBlatt(p4) {
   const alle = p4._daten.meldungen, f3 = p4._blatt.filter || "offen";
   const anzahl2 = (k2) => !alle ? "" : k2 === "alle" ? alle.length : alle.filter((m3) => k2 === "offen" === offen(m3)).length;
-  const liste = (alle || []).filter((m3) => f3 === "alle" || f3 === "offen" === offen(m3));
+  const liste2 = (alle || []).filter((m3) => f3 === "alle" || f3 === "offen" === offen(m3));
   return b2`<div class="griff"></div><button class="zu" aria-label=${t3("Schließen")} @click=${() => p4.zu()}>✕</button>
     <h3>${t3("Meldungen")}</h3><div class="leise">${t3("Jede Meldung ist ein Ticket: FE Fehler, WU Wunsch, AN Anregung")}</div>
     ${seg([["offen", `${t3("offen")} ${anzahl2("offen")}`], ["erledigt", `${t3("erledigt")} ${anzahl2("erledigt")}`], ["alle", `${t3("alle")} ${anzahl2("alle")}`]], f3, (v2) => {
     p4._blatt = { ...p4._blatt, filter: v2 };
   })}
-    ${!alle ? b2`<div class="leer">${t3("lädt …")}</div>` : liste.length ? liste.map((m3) => ticket(p4, m3)) : b2`<div class="leer">${t3("Keine Meldungen")}</div>`}
+    ${!alle ? b2`<div class="leer">${t3("lädt …")}</div>` : liste2.length ? liste2.map((m3) => ticket(p4, m3)) : b2`<div class="leer">${t3("Keine Meldungen")}</div>`}
     ${alle && alle.length ? b2`<div class="ml-k"><button class="chip glas-panel" @click=${() => p4.meldungenKopieren()}>${t3("Als Markdown kopieren")}</button></div>` : A}
     <p class="hinweis">${t3("Die Tickets bleiben lokal in Home Assistant und liegen lesbar unter heimnetz/meldungen.md. Ist eines erledigt, wird es geschlossen; passt es nicht, hier wieder öffnen.")}${p4.istAdmin ? "" : ` ${t3("Schließen und löschen dürfen nur Admins.")}`}</p>`;
 }
@@ -7115,8 +7300,8 @@ function meldungenZeile(p4) {
   return b2`<div class="ez"><span>${t3("Tickets aus dem Melden-Knopf")}<small>${t3("Fehler, Wünsche, Anregungen – lokal gespeichert")}</small></span>
     <button class="blau" @click=${() => p4.meldungenOeffnen()}>${alle ? t3("{n} offen · {erledigt} erledigt", { n: n4, erledigt: alle.length - n4 }) : "–"} ›</button></div>`;
 }
-function alsMarkdown(liste) {
-  return liste.map((m3) => `- [${offen(m3) ? " " : "x"}] **${m3.ticket} ${m3.art_text}** (${m3.status_text}, ${zeit2(m3.zeit)}, v${m3.version || "–"}, ${m3.geraet || "–"}, ${m3.kontext || "–"}): ${m3.text}`).join("\n");
+function alsMarkdown(liste2) {
+  return liste2.map((m3) => `- [${offen(m3) ? " " : "x"}] **${m3.ticket} ${m3.art_text}** (${m3.status_text}, ${zeit2(m3.zeit)}, v${m3.version || "–"}, ${m3.geraet || "–"}, ${m3.kontext || "–"}): ${m3.text}`).join("\n");
 }
 
 // src/ansichten/einstellungen.js
@@ -7298,7 +7483,7 @@ function diagnoseLog(p4) {
   if (!d3 || !d3.an && !d3.eintraege) return b2`<div class="dl">${schalter2}${fein}</div>`;
   const passt3 = (z2) => filter === "alle" || (filter === "auffaellig" ? z2.auffaellig : z2.kat === filter);
   let letzter = "";
-  const zeilen = d3.zeilen.filter(passt3).flatMap((z2) => {
+  const zeilen2 = d3.zeilen.filter(passt3).flatMap((z2) => {
     const kopf = tag(z2.t);
     const neu = kopf !== letzter;
     letzter = kopf;
@@ -7316,7 +7501,7 @@ function diagnoseLog(p4) {
     <div class="leise">${staende.join(" · ")}</div>
     <div class="chips dl-filter">${DLOG_FILTER.map(([k2, text]) => b2`<button class="chip ${filter === k2 ? "on" : ""}" @click=${() => p4.dlogFilter(k2)}>${t3(text)}</button>`)}</div>
     ${d3.haeufungen.slice(0, 5).map((h3) => b2`<div class="dl-haeufung">⚠ <span><b>${t3("Häufung {zeit}:", { zeit: zeit(h3.t) })}</b> ${h3.text}</span></div>`)}
-    ${zeilen.length ? zeilen : b2`<p class="hinweis">${t3("Noch keine Einträge.")}</p>`}
+    ${zeilen2.length ? zeilen2 : b2`<p class="hinweis">${t3("Noch keine Einträge.")}</p>`}
     ${d3.eintraege > d3.zeilen.length ? b2`<p class="hinweis">${t3("Hier die neuesten {n}, in der Datei alle.", { n: zahl(d3.zeilen.length) })}</p>` : A}
     ${fein}
     ${frage ? b2`<div class="mg-frage"><p>${t3("Alle Einträge des Logs löschen?")}</p><div class="dg-knoepfe"><button class="rot" @click=${() => p4.dlogBefehl("diagnoselog/loeschen")}>${t3("Löschen")}</button><button @click=${() => p4.dlogFrage(false)}>${t3("Abbrechen")}</button></div></div>` : b2`<div class="dg-knoepfe"><button @click=${() => p4.dlogSpeichern()}>${t3("💾 Datei speichern (geschwärzt)")}</button><button @click=${() => p4.dlogFrage(true)}>${t3("🗑 Log löschen")}</button></div>`}
@@ -7424,8 +7609,8 @@ function protokoll(p4, d3) {
       ${journal ? b2`<label class="leise" style="display:flex;gap:6px;align-items:center"><input type="checkbox" .checked=${o7.nur_warnungen}
         @change=${(e6) => p4.setze("protokoll", { nur_warnungen: e6.target.checked })}> ${t3("nur Warnungen")}</label>` : A}
     </div>
-    ${gruppen.length ? gruppen.map(([ueber, zeilen]) => b2`<div class="gruppe">${ueber}</div>
-      ${zeilen.map((z2) => b2`<div class="ereig"><span class="punkt ${journal ? punkt(z2.stufe) : "grau"}"></span>
+    ${gruppen.length ? gruppen.map(([ueber, zeilen2]) => b2`<div class="gruppe">${ueber}</div>
+      ${zeilen2.map((z2) => b2`<div class="ereig"><span class="punkt ${journal ? punkt(z2.stufe) : "grau"}"></span>
         <time>${z2.t == null ? z2.roh_zeit : zeit(z2.t).split(" ").slice(-1)[0]}</time><span>${z2.text}</span></div>`)}`) : b2`<div class="leer">${t3("Keine Einträge.")}</div>`}
   </div>`;
 }
@@ -7474,10 +7659,10 @@ function karte3(p4, w2) {
   </div>`;
 }
 function waechter(p4, d3) {
-  const liste = d3.waechter || [];
+  const liste2 = d3.waechter || [];
   const admin = p4.istAdmin;
   return b2`
-    ${liste.length ? b2`<div class="raster2">${liste.map((w2) => karte3(p4, w2))}</div>` : b2`<div class="glas-panel block">
+    ${liste2.length ? b2`<div class="raster2">${liste2.map((w2) => karte3(p4, w2))}</div>` : b2`<div class="glas-panel block">
       <div class="block-kopf"><h3>${t3("Was ist ein Wächter?")}</h3></div>
       <p class="hinweis">${t3("Ein Wächter schaut laufend, ob das Internet noch geht oder Home Assistant noch antwortet. Hängt etwas, findet er das Gerät, das schuld ist, und startet es neu: zuerst sanft über seine Schnittstelle (FRITZ!Box, ZTE, Huawei, TP-Link), dann mit einer Shelly-Steckdose Strom aus und wieder ein.")}</p>
       <p class="hinweis">${t3("Gebraucht wird je Gerät eine Shelly-Steckdose der Generation 2 oder neuer (z. B. Plus Plug S, Plug S Gen3). Sie bekommt ein kleines Skript und arbeitet damit selbstständig weiter, auch wenn Home Assistant hängt.")}</p>
@@ -7574,8 +7759,277 @@ function waechterBlatt(p4) {
     </div></div>`;
 }
 
+// src/ansichten/wol.js
+var PUNKT4 = { an: "", aus: "grau", weckt: "amber", fehler: "rot" };
+var TAGE2 = [merke("Mo"), merke("Di"), merke("Mi"), merke("Do"), merke("Fr"), merke("Sa"), merke("So")];
+var HINWEIS = {
+  wlan: merke("über WLAN: klappt nur, wenn das Gerät auch im WLAN geweckt werden kann (Fernseher: „Über Mobilgerät einschalten“)"),
+  standby: merke("Laptop: weckbar meist nur aus dem Standby, am Netzteil und mit Kabel oder Dock – nicht ausgeschaltet, nicht über WLAN. Darum besser ohne Zeitplan.")
+};
+var SYSTEME = [["windows", "Windows"], ["linux", "Linux"], ["nas", "NAS"], ["tv", merke("Fernseher")]];
+var HAKEN = {
+  windows: [
+    [merke("BIOS / UEFI"), merke("beim Start mit Entf oder F2")],
+    ["bios_wol", merke("Wake on LAN eingeschaltet"), merke("oft „Power On By PCI-E“, „PCIE Devices Power On“ oder „Wake on LAN“")],
+    ["bios_tief", merke("Tiefschlaf aus"), merke("„Deep Sleep“ bzw. „ErP Ready“ auf Disabled – sonst bekommt die Netzwerkkarte keinen Strom")],
+    [merke("Netzwerkkarte"), merke("Geräte-Manager → Netzwerkadapter")],
+    ["nic_magic", merke("Wake on Magic Packet an"), merke("Erweitert → „Wake on Magic Packet“ = Aktiviert")],
+    ["nic_aus", merke("Wecken aus dem Ausschalten an"), merke("Erweitert → „Shutdown Wake-On-Lan“ (Realtek) bzw. „Wake from S5“")],
+    ["nic_wecken", merke("Gerät darf den Computer wecken"), merke("Energieverwaltung → „Gerät kann den Computer aus dem Standby aktivieren“")],
+    ["Windows", ""],
+    ["schnellstart", merke("Schnellstart aus"), merke("Energieoptionen → „Schnellstart aktivieren“ aus – sonst ist „Herunterfahren“ kein echtes Aus")]
+  ],
+  linux: [
+    [merke("BIOS / UEFI"), merke("beim Start mit Entf oder F2")],
+    ["bios_wol", merke("Wake on LAN eingeschaltet"), merke("oft „Power On By PCI-E“, „PCIE Devices Power On“ oder „Wake on LAN“")],
+    ["bios_tief", merke("Tiefschlaf aus"), merke("„Deep Sleep“ bzw. „ErP Ready“ auf Disabled – sonst bekommt die Netzwerkkarte keinen Strom")],
+    ["Linux", ""],
+    ["linux_ethtool", merke("Wake on LAN der Netzwerkkarte an"), merke("„ethtool -s <karte> wol g“, dauerhaft z. B. über NetworkManager „802-3-ethernet.wake-on-lan magic“")]
+  ],
+  nas: [
+    ["NAS", ""],
+    ["nas_wol", merke("Wake on LAN in den Einstellungen des NAS an"), merke("Synology: Hardware & Energie → „WOL auf LAN aktivieren“; QNAP: Energie → „Wake on LAN“")]
+  ],
+  tv: [
+    [merke("Fernseher"), ""],
+    ["tv_mobil", merke("Einschalten über das Netz erlaubt"), merke("Samsung: Allgemein → Netzwerk → Experteneinstellungen → „Über Mobilgerät einschalten“; LG: „Mobil-TV ein“")]
+  ]
+};
+var naechstes = (d3) => d3.naechstes ? t3("nächstes Wecken {zeit} {name}", { zeit: zeit(d3.naechstes.t), name: d3.naechstes.name }) : "";
+function aktion(p4, g2) {
+  if (g2.zustand === "an") return b2`<span class="leise wl-k">${t3("läuft")}</span>`;
+  if (g2.zustand === "weckt") return b2`<button class="knopf amber wl-k-knopf" disabled>${t3("weckt …")}</button>`;
+  return p4.istAdmin ? b2`<button class="knopf haupt wl-k-knopf" @click=${(e6) => {
+    e6.stopPropagation();
+    p4.wolEinschalten(g2.id);
+  }}>⏻ ${t3("Einschalten")}</button>` : A;
+}
+function seit(g2) {
+  if (g2.zustand === "weckt") return t3("weckt seit {uhr}", { uhr: uhr(g2.weckt.seit) });
+  if (g2.zustand === "fehler") return t3("nicht aufgewacht ({uhr})", { uhr: uhr(g2.fehler.t) });
+  if (!g2.seit) return g2.zustand === "an" ? t3("im Netz") : t3("aus");
+  return g2.zustand === "an" ? t3("an seit {zeit}", { zeit: zeit(g2.seit) }) : t3("aus seit {zeit}", { zeit: zeit(g2.seit) });
+}
+var ping = (g2) => g2.ping == null ? t3("kein Ping eingerichtet") : g2.ping ? t3("antwortet") : t3("antwortet nicht");
+var box = (g2) => g2.box == null ? t3("nicht in der Geräteliste") : g2.box ? t3("online") : t3("offline");
+function reihe(p4, g2, offen2) {
+  const plan = g2.plaene.length ? `⏰ ${g2.plaene.join(" · ")}` : "";
+  const auf = () => p4.wolOffen(offen2 ? null : g2.id);
+  return b2`<div class="wl-r ${offen2 ? "offen" : ""}" role="button" tabindex="0" aria-expanded=${offen2 ? "true" : "false"} @click=${auf} @keydown=${taste(auf)}>
+    <span class="wl-name"><span class="punkt ${PUNKT4[g2.zustand]}"></span><span>${g2.symbol}</span><b>${g2.name}</b></span>
+    <span class="wl-k">${g2.ip || "–"} · ${g2.weg}</span>
+    <span class="wl-k">${ping(g2)}</span>
+    <span class="wl-mini">${streifen(g2.streifen)}</span>
+    <span class="wl-k">${plan || b2`<span class="leise">${t3("kein Zeitplan")}</span>`}</span>
+    <span class="wl-aktion">${aktion(p4, g2)}</span>
+    <span class="wl-info">${seit(g2)} · ${g2.ip || "–"} · ${g2.weg}${plan ? ` · ${plan}` : ""}</span>
+  </div>`;
+}
+function detail(p4, g2) {
+  return b2`<div class="wl-detail">
+    <div class="zeile"><span>${t3("Zustand")}</span><span class="leise">${seit(g2)}</span></div>
+    <div class="zeile"><span>Ping</span><span class="leise">${ping(g2)}</span></div>
+    <div class="zeile"><span>FRITZ!Box</span><span class="leise">${box(g2)}</span></div>
+    <div class="zeile"><span>Wake on LAN</span><span class="leise">MAC ${g2.mac} · ${t3("an {ziel}", { ziel: g2.ziel })}</span></div>
+    <div class="wl-ganz">${streifen(g2.streifen)}<div class="wl-achse"><span>${t3("vor 24 h")}</span><span>${t3("jetzt")}</span></div></div>
+    ${g2.weckt ? b2`<div class="vs-kopf wl-ganz"><b>${t3("Paket gesendet um {uhr}", { uhr: uhr(g2.weckt.seit) })}</b><br><span class="leise">${t3("Ein PC braucht meist 1–3 Minuten, bis er antwortet · gilt bis {uhr} als unterwegs", { uhr: uhr(g2.weckt.bis) })}</span></div>` : A}
+    ${g2.zustand === "fehler" ? b2`<div class="vs-kopf wl-ganz"><b>${t3("Kein Lebenszeichen nach dem Wecken")}</b><br><span class="leise">${t3("Meist liegt es am Gerät: Netzwerkkarte ohne Strom (BIOS „Deep Sleep“/„ErP“), Wecken in Windows aus oder Schnellstart an. Nach einem Stromausfall einmal von Hand starten. Gegenprobe: mit einem anderen PC im Netz wecken.")}</span></div>` : A}
+    ${g2.hinweis && HINWEIS[g2.hinweis] ? b2`<p class="hinweis wl-ganz">${t3(HINWEIS[g2.hinweis])}</p>` : A}
+    <div class="wl-ganz">${g2.ereignisse.length ? g2.ereignisse.map((e6) => b2`<div class="ereig"><span class="punkt ${e6.stufe === "warnung" ? "amber" : ""}"></span><time>${zeit(e6.t)}</time><span>${e6.text}</span></div>`) : b2`<div class="leer">${t3("Noch nichts geweckt.")}</div>`}</div>
+    ${p4.istAdmin ? b2`<div class="leiste wl-ganz">
+      ${g2.hinweis === "standby" ? A : b2`<button class="knopf leise-k" @click=${() => p4.wolPlanOeffnen(null, g2.id)}>⏰ ${t3("Zeitplan")}</button>`}
+      <span style="flex:1"></span>${aktion(p4, g2)}</div>` : A}
+  </div>`;
+}
+function liste(p4, d3) {
+  const offen2 = p4._opt.wol.offen;
+  const zeilen2 = (l4) => l4.map((g2) => b2`${reihe(p4, g2, g2.id === offen2)}${g2.id === offen2 ? detail(p4, g2) : A}`);
+  const im = d3.geraete.filter((g2) => g2.zustand === "an");
+  const aus = d3.geraete.filter((g2) => g2.zustand !== "an");
+  return b2`<div class="glas-panel block">
+    <div class="block-kopf"><h3>${t3("{an} von {n} an", { an: d3.an, n: d3.gesamt })}</h3><span class="leise">${naechstes(d3) || t3("antippen für Details")}</span></div>
+    <div class="wl-kopfz"><span>${t3("Gerät")}</span><span>${t3("Adresse")}</span><span>Ping</span><span>${t3("letzte 24 h im Netz")}</span><span>${t3("Zeitplan")}</span><span></span></div>
+    ${im.length ? b2`<div class="wl-gruppe">${t3("Im Netz")} · ${im.length}</div>${zeilen2(im)}` : A}
+    ${aus.length ? b2`<div class="wl-gruppe">${t3("Aus")} · ${aus.length}</div>${zeilen2(aus)}` : A}
+  </div>`;
+}
+function plaene(p4, d3) {
+  const admin = p4.istAdmin;
+  return b2`<div class="glas-panel block">
+    <div class="block-kopf"><h3>${t3("Zeitpläne")}</h3><span class="leise">${t3("nur einschalten · nur wenn es nicht schon läuft")}</span></div>
+    ${d3.plaene.length ? d3.plaene.map((x2) => b2`<div class="zeile">
+        <span>⏰ ${x2.text} · <b>${x2.name}</b>${x2.ohne_feiertage ? b2` <span class="leise">· ${t3("nicht an Feiertagen")}</span>` : A}</span>
+        <span class="wl-rechts"><span class="leise">${x2.naechstes ? t3("nächstes {zeit}", { zeit: zeit(x2.naechstes) }) : t3("aus")}</span>
+          ${admin ? b2`<button class="sw ${x2.an ? "on" : ""}" role="switch" aria-checked=${x2.an ? "true" : "false"} aria-label=${t3("Zeitplan an")} @click=${() => p4.wolPlanAn(x2, !x2.an)}><i></i></button>
+            <button class="knopf leise-k wl-k-knopf" @click=${() => p4.wolPlanOeffnen(x2)}>${t3("Bearbeiten")}</button>` : A}</span>
+      </div>`) : b2`<div class="leer">${t3("Noch kein Zeitplan.")}</div>`}
+    ${admin && d3.geraete.length ? b2`<div class="leiste"><span style="flex:1"></span><button class="knopf leise-k" @click=${() => p4.wolPlanOeffnen(null)}>＋ ${t3("Zeitplan")}</button></div>` : A}
+  </div>`;
+}
+function verlauf2(d3) {
+  return b2`<div class="glas-panel block">
+    <div class="block-kopf"><h3>${t3("Verlauf")}</h3><span class="leise">${t3("letzte 30 Tage")}</span></div>
+    ${d3.verlauf.length ? d3.verlauf.map((e6) => b2`<div class="ereig"><span class="punkt ${e6.stufe === "warnung" ? "amber" : ""}"></span><time>${zeit(e6.t)}</time><span>${e6.text}</span></div>`) : b2`<div class="leer">${t3("Noch nichts geweckt.")}</div>`}
+  </div>`;
+}
+function wol(p4, d3) {
+  const admin = p4.istAdmin;
+  const ohne = d3.ohne && d3.ohne.n ? b2`<div class="glas-panel block"><div class="zeile wl-ohne"><span>🔎 ${d3.ohne.n === 1 ? t3("1 Gerät per Kabel ohne Wake on LAN") : t3("{n} Geräte per Kabel ohne Wake on LAN", { n: d3.ohne.n })} <span class="leise">· ${d3.ohne.namen.join(", ")}</span></span>
+        ${admin ? b2`<button class="knopf leise-k" @click=${() => p4.wolHinzu()}>${t3("Hinzufügen und prüfen ›")}</button>` : A}</div></div>` : A;
+  if (!d3.geraete.length) {
+    return b2`<div class="glas-panel block"><div class="block-kopf"><h3>${t3("Was ist Wake on LAN?")}</h3></div>
+      <p class="hinweis">${t3("Ein ausgeschalteter PC, Server oder Fernseher (ein Laptop meist nur aus dem Standby) lauscht mit seiner Netzwerkkarte auf ein „Magic Packet“ und startet, wenn es ankommt.")}</p>
+      <p class="hinweis">${t3("Heimnetz führt durch das Einrichten: Gerät aus der Geräteliste wählen, Einstellungen am Gerät abhaken, testen – dann legt es in Home Assistant „Wake on LAN“ und „Ping“ an. Schon dort eingerichtete Geräte erscheinen von selbst.")}</p>
+      ${admin ? b2`<div class="leiste"><button class="knopf haupt" @click=${() => p4.wolHinzu()}>＋ ${t3("Gerät aus der Geräteliste hinzufügen")}</button></div>` : A}
+    </div>${ohne}`;
+  }
+  return b2`
+    ${liste(p4, d3)}
+    <div class="raster2">${plaene(p4, d3)}${verlauf2(d3)}</div>
+    ${ohne}
+    ${admin ? b2`<div class="leiste"><button class="knopf" @click=${() => p4.wolHinzu()}>＋ ${t3("Gerät hinzufügen")}</button></div>` : A}
+    <p class="hinweis" style="padding:0 4px">${t3("Geräte kommen aus der Integration „Wake on LAN“ von Home Assistant und werden über die Hardware-Adresse den Geräten der FRITZ!Box zugeordnet. „Einschalten“ drückt deren Knopf – das Paket schickt Home Assistant. „Im Netz“ kommt aus „Ping“ (wenn eingerichtet) und der Geräteliste der Box. Ausschalten kann Heimnetz nicht. Einschalten und Zeitpläne nur für Admins.")}</p>`;
+}
+function wolPlanBlatt(p4) {
+  const b3 = p4._blatt, f3 = b3.form;
+  const geraete2 = p4._daten.wol && p4._daten.wol.geraete || [];
+  const schalter2 = (k2, text, klein) => b2`<div class="ez"><span>${t3(text)}${klein ? b2`<small>${t3(klein)}</small>` : A}</span>
+    <button class="sw ${f3[k2] ? "on" : ""}" role="switch" aria-checked=${f3[k2] ? "true" : "false"} @click=${() => p4.wolPlanSetze({ [k2]: !f3[k2] })}><i></i></button></div>`;
+  return b2`<button class="zu" aria-label=${t3("Schließen")} @click=${() => p4.zu()}>✕</button>
+    <h3>${t3("Zeitplan")}</h3><div class="leise">${t3("Heimnetz schaltet zur Zeit ein – nur wenn das Gerät nicht schon läuft")}</div>
+    <div class="ek"><div class="ek-inhalt">
+      <div class="ez"><span>${t3("Gerät")}</span><select @change=${(e6) => p4.wolPlanSetze({ geraet: e6.target.value })}>
+        ${geraete2.map((g2) => b2`<option value=${g2.id} ?selected=${g2.id === f3.geraet} ?disabled=${g2.hinweis === "standby"}>${g2.symbol} ${g2.name}${g2.hinweis === "standby" ? ` – ${t3("nur aus dem Standby, kein Zeitplan")}` : ""}</option>`)}
+      </select></div>
+      <div class="ez"><span>${t3("Einschalten um")}</span><label class="ein"><input type="time" .value=${f3.zeit} @change=${(e6) => p4.wolPlanSetze({ zeit: e6.target.value })}></label></div>
+      <div class="ez"><span>${t3("An diesen Tagen")}</span><div class="seg klein wl-tage" role="group">
+        ${TAGE2.map((name, i7) => b2`<button class=${f3.tage.includes(i7) ? "on" : ""} aria-pressed=${f3.tage.includes(i7) ? "true" : "false"} @click=${() => p4.wolPlanSetze({ tage: f3.tage.includes(i7) ? f3.tage.filter((x2) => x2 !== i7) : [...f3.tage, i7].sort() })}>${t3(name)}</button>`)}
+      </div></div>
+      ${schalter2("ohne_feiertage", merke("Nicht an Feiertagen"), merke("Österreich"))}
+      <div class="ez"><span>${t3("Kommt es nicht ins Netz")}<small>${t3("nach 5 Minuten")}</small></span>
+        ${seg([[true, t3("einmal neu senden")], [false, t3("nur melden")]], f3.nachsenden, (v2) => p4.wolPlanSetze({ nachsenden: v2 }))}</div>
+      ${schalter2("warnen", merke("Warnung, wenn es nicht klappt"), merke("über das Ziel aus ⚙ → Warnungen"))}
+      ${b3.fehler ? b2`<div class="fehler-band glas-panel">${b3.fehler}</div>` : A}
+      <div class="wa-knoepfe">
+        ${f3.id ? b2`<button class="knopf amber" @click=${() => p4.wolPlanLoeschen()}>${b3.frage ? t3("Wirklich löschen?") : t3("Löschen")}</button>` : b2`<button class="knopf leise-k" @click=${() => p4.zu()}>${t3("Abbrechen")}</button>`}
+        <button class="knopf haupt" ?disabled=${b3.laeuft || !f3.geraet || !f3.tage.length || !f3.zeit} @click=${() => p4.wolPlanSpeichern()}>${t3("Speichern")}</button>
+      </div>
+    </div></div>`;
+}
+var marke2 = (text, ok) => b2`<span class="leise wa-marke"><span class="vs-st ${ok === true ? "ok" : ok === false ? "fehlt" : "aus"}">${ok === true ? "✓" : ok === false ? "!" : "–"}</span>${text}</span>`;
+function schritte2(p4, b3) {
+  return b2`<div class="seg e-reiter">${[merke("1 Gerät"), merke("2 Vorbereiten"), merke("3 Prüfen")].map((name, i7) => b2`<button class=${b3.schritt === i7 + 1 ? "on" : ""} @click=${() => i7 + 1 < b3.schritt && p4.wolSetze({ schritt: i7 + 1, fehler: "" })}>${i7 + 1 < b3.schritt ? "✓ " : ""}${t3(name)}</button>`)}</div>`;
+}
+function wahl(p4, b3, x2) {
+  const zuletzt = x2.aktiv ? t3("gerade online") : t3("offline");
+  const rechts = x2.hinweis === "standby" ? marke2(t3("nur Standby")) : x2.hinweis === "wlan" ? marke2(t3("WLAN – unsicher")) : marke2(x2.weg, true);
+  return b2`<button class="zg" @click=${() => p4.wolSetze({ wahl: x2.id, system: x2.hinweis === "wlan" && x2.symbol === "📺" ? "tv" : b3.system })}>
+    <span class="zg-r ${b3.wahl === x2.id ? "on" : ""}"></span>
+    <span class="wl-zg"><span>${x2.symbol} ${x2.name}<small>${x2.ip || "–"} · ${x2.weg} · MAC ${x2.mac} · ${zuletzt}</small></span>${rechts}</span></button>`;
+}
+function schritt12(p4, b3) {
+  const k2 = b3.kandidaten;
+  if (!k2) return b2`<div class="leer">${t3("lädt …")}</div>`;
+  const such = (b3.suche || "").toLowerCase();
+  const passt3 = (x2) => !such || x2.name.toLowerCase().includes(such) || (x2.ip || "").includes(such);
+  return b2`
+    <label class="feld"><input type="search" placeholder=${t3("Gerät suchen …")} .value=${b3.suche || ""} @input=${(e6) => p4.wolSetze({ suche: e6.target.value })}></label>
+    <div class="vs-stufe"><span>${t3("Gute Kandidaten")}</span><span class="leise">${t3("per Kabel · PC, Server, NAS")}</span></div>
+    ${k2.gut.filter(passt3).map((x2) => wahl(p4, b3, x2))}
+    ${k2.gut.length ? A : b2`<div class="leer">${t3("Kein PC oder Server per Kabel gefunden.")}</div>`}
+    ${k2.weitere.length ? b2`<div class="vs-stufe"><span>${t3("Weitere")}</span><span class="leise">${t3("meist nicht weckbar")}</span></div>${k2.weitere.filter(passt3).map((x2) => wahl(p4, b3, x2))}` : A}
+    ${k2.ausgeblendet ? b2`<div class="zeile"><span class="leise">📱 ${t3("{n} Handys, Tablets, Steckdosen …", { n: k2.ausgeblendet })}</span><span class="leise">${t3("nicht weckbar · ausgeblendet")}</span></div>` : A}
+    <p class="hinweis">${t3("Ob ein Gerät Wake on LAN kann, meldet es nirgends – das zeigt erst der Test im 3. Schritt. Die Vorschläge kommen aus der Geräteliste der FRITZ!Box: Anschlussart, Hardware-Adresse und Art des Geräts.")}</p>`;
+}
+function schritt22(p4, b3) {
+  const liste2 = HAKEN[b3.system] || HAKEN.windows;
+  const offen2 = liste2.filter((z2) => z2.length === 3 && !b3.haken[z2[0]]).length;
+  return b2`
+    <p class="hinweis">${t3("Diese Einstellungen macht man einmal am Gerät selbst. Heimnetz kann sie von außen nicht sehen – hake ab, was erledigt ist. Der Test im nächsten Schritt zeigt dann, ob es reicht.")}</p>
+    ${seg(SYSTEME.map(([k2, n4]) => [k2, t3(n4)]), b3.system, (v2) => p4.wolSetze({ system: v2 }))}
+    ${liste2.map((z2) => z2.length === 3 ? b2`<div class="ez"><span>${t3(z2[1])}<small>${t3(z2[2])}</small></span><button class="sw ${b3.haken[z2[0]] ? "on" : ""}" role="switch" aria-checked=${b3.haken[z2[0]] ? "true" : "false"} @click=${() => p4.wolHaken(z2[0], !b3.haken[z2[0]])}><i></i></button></div>` : b2`<div class="vs-stufe"><span>${t3(z2[0])}</span><span class="leise">${z2[1] ? t3(z2[1]) : ""}</span></div>`)}
+    <div class="vs-stufe"><span>${t3("Anzeige „im Netz“")}</span><span></span></div>
+    <div class="ez"><span>${t3("Ping dazu einrichten")}<small>${t3("legt in Home Assistant auch „Ping“ für diese Adresse an")}</small></span>
+      <button class="sw ${b3.ping ? "on" : ""}" role="switch" aria-checked=${b3.ping ? "true" : "false"} @click=${() => p4.wolSetze({ ping: !b3.ping })}><i></i></button></div>
+    ${offen2 ? b2`<div class="vs-kopf"><b>${offen2 === 1 ? t3("1 Punkt offen") : t3("{n} Punkte offen", { n: offen2 })}</b><br><span class="leise">${t3("Du kannst trotzdem prüfen – schlägt der Test fehl, zeigt Heimnetz sie als erste Ursache.")}</span></div>` : A}`;
+}
+function zeilen(liste2) {
+  return liste2.map(([ok, text, rechts]) => b2`<div class="zeile"><span>${text}</span>${marke2(rechts, ok)}</div>`);
+}
+function schritt32(p4, b3, x2, pr) {
+  if (!pr || pr.id !== b3.wahl || pr.phase === "abgebrochen") {
+    return b2`
+      <div class="vs-kopf"><b>${t3("Fahr {name} jetzt herunter", { name: x2.name })}</b><br><span class="leise">${t3("Ganz normal herunterfahren (beim Laptop: Energiesparmodus). Heimnetz wartet, bis das Gerät aus dem Netz ist, und schickt dann das Magic Packet.")}</span></div>
+      <div class="ez"><span>${t3("Automatisch senden, sobald es aus ist")}<small>${t3("sonst mit „Jetzt senden“")}</small></span>
+        <button class="sw ${b3.auto ? "on" : ""}" role="switch" aria-checked=${b3.auto ? "true" : "false"} @click=${() => p4.wolSetze({ auto: !b3.auto })}><i></i></button></div>`;
+  }
+  const aus = pr.aus_seit ? t3("seit {uhr}", { uhr: uhr(pr.aus_seit) }) : t3("noch im Netz");
+  const z2 = [[pr.aus_seit ? true : null, t3("{name} aus dem Netz", { name: x2.name }), aus]];
+  if (pr.gesendet) z2.push([true, t3("Magic Packet gesendet"), uhr(pr.gesendet)]);
+  if (pr.phase === "warten_aus") {
+    return b2`${zeilen(z2)}<p class="hinweis">${t3("Wartet, bis das Gerät nicht mehr antwortet (höchstens 15 Minuten).")}</p>`;
+  }
+  if (pr.phase === "zeit_um") {
+    return b2`${zeilen(z2)}<div class="vs-kopf"><b>${t3("Das Gerät ist nicht aus dem Netz gegangen")}</b><br><span class="leise">${t3("Nach 15 Minuten antwortet es noch. Herunterfahren und nochmal prüfen.")}</span></div>`;
+  }
+  if (pr.phase === "gesendet") {
+    const s4 = Math.max(0, Math.round(Date.now() / 1e3 - pr.gesendet));
+    z2.push([null, t3("Wartet auf Antwort"), t3("{a} von {b} · alle 5 s", { a: `${Math.floor(s4 / 60)}:${String(s4 % 60).padStart(2, "0")}`, b: `${pr.warten_s / 60}:00` })]);
+    return b2`${zeilen(z2)}<p class="hinweis">${t3("Ein PC braucht meist 1–3 Minuten bis zur ersten Antwort. Schau ruhig am Gerät, ob die Lüfter anlaufen.")}</p>`;
+  }
+  if (pr.phase === "ok") {
+    z2.push([true, t3("{name} wieder im Netz", { name: x2.name }), t3("nach {s} s", { s: Math.round(pr.ende - pr.gesendet) })]);
+    return b2`${zeilen(z2)}<div class="vs-kopf"><b>${t3("Geklappt – {name} lässt sich wecken", { name: x2.name })}</b><br><span class="leise">${pr.eingerichtet ? t3("In Home Assistant eingerichtet – das Gerät steht jetzt in der Liste.") : t3("Heimnetz legt in Home Assistant „Wake on LAN“ (Knopf „Einschalten“) und, wenn gewählt, „Ping“ an. Danach steht es in der Liste.")}</span></div>`;
+  }
+  const liste2 = HAKEN[b3.system] || HAKEN.windows;
+  const offen2 = liste2.filter((h3) => h3.length === 3 && !pr.haken[h3[0]]);
+  z2.push([false, t3("Keine Antwort"), t3("nach 5 Minuten")]);
+  return b2`${zeilen(z2)}
+    <div class="vs-stufe"><span>${t3("Woran es wahrscheinlich liegt")}</span><span></span></div>
+    ${offen2.map((h3, i7) => b2`<div class="zeile"><span>${i7 + 1}. ${t3(h3[1])}<small class="leise wa-klein">${t3("im 2. Schritt offen")}</small></span>${marke2(t3("offen"), false)}</div>`)}
+    <div class="zeile"><span>${offen2.length + 1}. ${t3("LED an der Buchse aus, wenn das Gerät aus ist?")}<small class="leise wa-klein">${t3("dann bekommt die Karte keinen Strom: BIOS „Deep Sleep“/„ErP“")}</small></span>${marke2("BIOS")}</div>
+    <div class="zeile"><span>${offen2.length + 2}. Home Assistant<small class="leise wa-klein">${t3("gleiches Netz, Paket ging raus")}</small></span>${marke2(t3("in Ordnung"), true)}</div>
+    <p class="hinweis">${t3("Gegenprobe: Mit einem anderen PC im Netz wecken (z. B. WakeMeOnLan). Klappt das auch nicht, liegt es sicher am Gerät.")}</p>`;
+}
+function wolBlatt(p4) {
+  const b3 = p4._blatt;
+  const k2 = b3.kandidaten;
+  const x2 = k2 && [...k2.gut, ...k2.weitere].find((y4) => y4.id === b3.wahl);
+  const pr = p4._daten.wol && p4._daten.wol.pruefung;
+  const laeuft = pr && pr.id === b3.wahl && ["warten_aus", "gesendet"].includes(pr.phase);
+  const unter = b3.schritt === 1 || !x2 ? t3("Welches Gerät aus der Geräteliste soll sich wecken lassen?") : `${x2.symbol} ${x2.name} · ${x2.ip || "–"} · ${x2.weg}`;
+  let knoepfe;
+  if (b3.schritt === 1) {
+    knoepfe = b2`<button class="knopf leise-k" @click=${() => p4.zu()}>${t3("Abbrechen")}</button>
+      <button class="knopf haupt" ?disabled=${!x2} @click=${() => p4.wolSetze({ schritt: 2 })}>${t3("Weiter")}</button>`;
+  } else if (b3.schritt === 2) {
+    knoepfe = b2`<button class="knopf leise-k" @click=${() => p4.wolSetze({ schritt: 1 })}>‹ ${t3("Zurück")}</button>
+      <button class="knopf haupt" @click=${() => p4.wolSetze({ schritt: 3 })}>${t3("Weiter zum Test")}</button>`;
+  } else if (laeuft) {
+    knoepfe = b2`<button class="knopf leise-k" @click=${() => p4.wolPruefen("abbrechen")}>${t3("Abbrechen")}</button>
+      ${pr.phase === "warten_aus" ? b2`<button class="knopf haupt" ?disabled=${!pr.aus_seit} title=${pr.aus_seit ? "" : t3("erst wenn das Gerät aus ist")} @click=${() => p4.wolPruefen("senden")}>${t3("Jetzt senden")}</button>` : b2`<button class="knopf haupt" disabled>${t3("Warten …")}</button>`}`;
+  } else if (pr && pr.id === b3.wahl && pr.phase === "ok" && !pr.eingerichtet) {
+    knoepfe = b2`<button class="knopf leise-k" @click=${() => p4.zu()}>${t3("Nicht hinzufügen")}</button>
+      <button class="knopf haupt" ?disabled=${b3.laeuft} @click=${() => p4.wolHinzufuegen()}>${t3("Hinzufügen")}</button>`;
+  } else if (pr && pr.id === b3.wahl && pr.phase === "ok") {
+    knoepfe = b2`<span></span><button class="knopf haupt" @click=${() => p4.zu()}>${t3("Fertig")}</button>`;
+  } else {
+    const nochmal = pr && pr.id === b3.wahl && ["fehler", "zeit_um"].includes(pr.phase);
+    knoepfe = b2`<button class="knopf leise-k" @click=${() => p4.wolSetze({ schritt: 2 })}>‹ ${nochmal ? t3("Einstellungen prüfen") : t3("Zurück")}</button>
+      <button class="knopf haupt" @click=${() => p4.wolPruefen("start")}>${nochmal ? t3("Nochmal testen") : t3("Prüfen starten")}</button>`;
+  }
+  return b2`<button class="zu" aria-label=${t3("Schließen")} @click=${() => p4.zu()}>✕</button>
+    <h3>${t3("Wake on LAN hinzufügen")}</h3><div class="leise">${unter}</div>
+    ${schritte2(p4, b3)}
+    <div class="ek"><div class="ek-inhalt">
+      ${b3.schritt === 1 || !x2 ? schritt12(p4, b3) : b3.schritt === 2 ? schritt22(p4, b3) : schritt32(p4, b3, x2, pr)}
+      ${b3.fehler ? b2`<div class="fehler-band glas-panel">${b3.fehler}</div>` : A}
+      <div class="wa-knoepfe">${knoepfe}</div>
+    </div></div>`;
+}
+
 // src/heimnetz-panel.js
-var VERSION = true ? "0.39.1" : "entwicklung";
+var VERSION = true ? "0.40.0" : "entwicklung";
 var REITER = [
   ["uebersicht", merke("Übersicht")],
   ["speedtest", merke("Speedtest")],
@@ -7584,12 +8038,15 @@ var REITER = [
   // WU-0009: vorher „Funk“; WLAN steht jetzt unter Geräte
   ["verbrauch", merke("Verbrauch")],
   ["protokoll", merke("Protokoll")],
-  ["waechter", merke("Wächter")]
+  ["waechter", merke("Wächter")],
   // 18.11.2026: Neustart hängender Geräte über Shelly-Steckdosen
+  ["wol", merke("Wake on LAN")]
+  // 11.12.2026: Geräte einschalten (nur einschalten), Zeitpläne
 ];
-var SYMBOL4 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️" };
-var ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter };
+var SYMBOL4 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️", wol: "⏻" };
+var ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter, wol };
 var NEU_LADEN_MS = 6e4;
+var SCHNELL_MS = 5e3;
 var KACHEL_WARTEN_MS = 150;
 var ENTWURF = "heimnetz-melden-entwurf";
 var meldeFelder = (f3) => ({ art: f3.art, text: f3.text.trim(), kontext: f3.kontext, version: f3.version, geraet: f3.geraet });
@@ -7656,7 +8113,9 @@ var HeimnetzPanel = class extends i4 {
       // haupt = Zugangsart, ersatz = Ersatzzugang
       mobilfunk: { tage: 1 },
       verbrauch: { tage: 30 },
-      protokoll: { art: "journal", nur_warnungen: false, suche: "" }
+      protokoll: { art: "journal", nur_warnungen: false, suche: "" },
+      wol: { offen: null }
+      // aufgeklapptes Gerät
     };
   }
   connectedCallback() {
@@ -7710,6 +8169,7 @@ var HeimnetzPanel = class extends i4 {
     clearTimeout(this._toastZeit);
     clearTimeout(this._serieTakt);
     this._serieTakt = null;
+    clearTimeout(this._schnellTakt);
     super.disconnectedCallback();
   }
   _taktStarten() {
@@ -7789,6 +8249,7 @@ var HeimnetzPanel = class extends i4 {
       });
       this._daten = neu;
       this._fehler = "";
+      this._schnell(reiter);
       this._kachelSpeicher = /* @__PURE__ */ new Map();
       if (this._kachel && this._kachel.daten && reiter === "speedtest") this._kachelHolen(this._kachel.tag, this._kachel.stunde, this._kachel.fest, true);
     } catch (err) {
@@ -7967,6 +8428,129 @@ var HeimnetzPanel = class extends i4 {
       this._blatt = this._blatt.vorher || null;
     } else if (art2 === "bild") this.meldungenOeffnen();
     else this.zu();
+  }
+  // ── Wake on LAN (11.12.2026) ──
+  /** Solange ein Gerät geweckt oder geprüft wird, alle 5 s nachsehen (sonst wie immer jede Minute). */
+  _schnell(reiter) {
+    clearTimeout(this._schnellTakt);
+    const d3 = this._daten.wol;
+    if (reiter === "wol" && d3 && d3.aktiv) this._schnellTakt = setTimeout(() => this.laden(), SCHNELL_MS);
+  }
+  wolOffen(id) {
+    this.setze("wol", { offen: id }, false);
+  }
+  async _wol(befehl, parameter, ok) {
+    try {
+      const r5 = await this.ws(befehl, parameter);
+      if (ok) this.toast(ok(r5));
+      await this.laden();
+      return r5;
+    } catch (err) {
+      this.toast(t3("Wake on LAN: {fehler}", { fehler: err && err.message || err }));
+      return null;
+    }
+  }
+  async wolEinschalten(id) {
+    if (!this.istAdmin) return;
+    const g2 = (this._daten.wol?.geraete || []).find((x2) => x2.id === id);
+    await this._wol("wol/einschalten", { geraet: id }, (r5) => ({
+      laeuft: t3("{name} läuft schon", { name: g2?.name }),
+      wartet: t3("{name} wird schon geweckt", { name: g2?.name })
+    })[r5.ergebnis] || t3("{name}: Paket gesendet", { name: g2?.name }));
+  }
+  /** Fenster „Zeitplan“: `plan` zum Bearbeiten, sonst neu (für `geraet`, sonst das erste Gerät). */
+  wolPlanOeffnen(plan, geraet) {
+    const geraete2 = (this._daten.wol?.geraete || []).filter((g2) => g2.hinweis !== "standby");
+    const form = plan ? { id: plan.id, geraet: plan.geraet, zeit: plan.zeit, tage: [...plan.tage], ohne_feiertage: plan.ohne_feiertage, nachsenden: plan.nachsenden, warnen: plan.warnen, an: plan.an } : { geraet: geraet || geraete2[0]?.id || "", zeit: "07:00", tage: [0, 1, 2, 3, 4], ohne_feiertage: false, nachsenden: true, warnen: true, an: true };
+    this._blatt = { art: "wolplan", form, fehler: "", frage: false, laeuft: false };
+  }
+  wolPlanSetze(werte) {
+    const b3 = this._blatt;
+    if (b3?.art === "wolplan") this._blatt = { ...b3, form: { ...b3.form, ...werte }, fehler: "" };
+  }
+  async wolPlanSpeichern() {
+    const b3 = this._blatt;
+    if (b3?.art !== "wolplan" || !this.istAdmin) return;
+    this._blatt = { ...b3, laeuft: true };
+    try {
+      await this.ws("wol/plan", { plan: b3.form });
+      this._blatt = null;
+      this.toast(t3("Zeitplan gespeichert"));
+      await this.laden();
+    } catch (err) {
+      if (this._blatt?.art === "wolplan") this._blatt = { ...this._blatt, laeuft: false, fehler: err && err.message || String(err) };
+    }
+  }
+  async wolPlanLoeschen() {
+    const b3 = this._blatt;
+    if (b3?.art !== "wolplan" || !b3.form.id) return;
+    if (!b3.frage) {
+      this._blatt = { ...b3, frage: true };
+      return;
+    }
+    this._blatt = null;
+    await this._wol("wol/plan", { loeschen: b3.form.id }, () => t3("Zeitplan gelöscht"));
+  }
+  async wolPlanAn(plan, an) {
+    const { id, geraet, zeit: zeit3, tage, ohne_feiertage, nachsenden, warnen } = plan;
+    await this._wol("wol/plan", { plan: { id, geraet, zeit: zeit3, tage, ohne_feiertage, nachsenden, warnen, an } });
+  }
+  /** Fenster „Wake on LAN hinzufügen“ (3.9): Kandidaten aus der Geräteliste holen. */
+  async wolHinzu() {
+    if (!this.istAdmin) return;
+    const blatt = { art: "wol", schritt: 1, kandidaten: null, wahl: null, suche: "", system: "windows", haken: {}, ping: true, auto: true, fehler: "", laeuft: false };
+    this._blatt = blatt;
+    try {
+      const k2 = await this.ws("wol/kandidaten");
+      if (this._blatt === blatt) this._blatt = { ...blatt, kandidaten: k2, wahl: k2.gut[0]?.id || null, haken: { ...k2.gut[0]?.haken || {} } };
+    } catch (err) {
+      if (this._blatt === blatt) this._blatt = { ...blatt, kandidaten: { gut: [], weitere: [], ausgeblendet: 0 }, fehler: err && err.message || String(err) };
+    }
+  }
+  wolSetze(werte) {
+    const b3 = this._blatt;
+    if (b3?.art !== "wol") return;
+    const neu = { ...b3, ...werte };
+    if (werte.wahl && werte.wahl !== b3.wahl) {
+      const x2 = [...b3.kandidaten?.gut || [], ...b3.kandidaten?.weitere || []].find((y4) => y4.id === werte.wahl);
+      neu.haken = { ...x2?.haken || {} };
+    }
+    this._blatt = neu;
+  }
+  async wolHaken(k2, v2) {
+    const b3 = this._blatt;
+    if (b3?.art !== "wol" || !b3.wahl) return;
+    const haken = { ...b3.haken, [k2]: v2 };
+    this._blatt = { ...b3, haken };
+    try {
+      await this.ws("wol/haken", { geraet: b3.wahl, haken });
+    } catch (err) {
+      if (this._blatt?.art === "wol") this._blatt = { ...this._blatt, fehler: err && err.message || String(err) };
+    }
+  }
+  async wolPruefen(was) {
+    const b3 = this._blatt;
+    if (b3?.art !== "wol" || !b3.wahl) return;
+    try {
+      await this.ws("wol/pruefen", { geraet: b3.wahl, was, auto: b3.auto });
+      if (this._blatt?.art === "wol") this._blatt = { ...this._blatt, fehler: "" };
+      await this.laden();
+    } catch (err) {
+      if (this._blatt?.art === "wol") this._blatt = { ...this._blatt, fehler: err && err.message || String(err) };
+    }
+  }
+  async wolHinzufuegen() {
+    const b3 = this._blatt;
+    if (b3?.art !== "wol" || !b3.wahl) return;
+    this._blatt = { ...b3, laeuft: true };
+    try {
+      await this.ws("wol/hinzufuegen", { geraet: b3.wahl, ping: b3.ping });
+      this._blatt = null;
+      this.toast(t3("Wake on LAN eingerichtet"));
+      setTimeout(() => this.laden(), 2e3);
+    } catch (err) {
+      if (this._blatt?.art === "wol") this._blatt = { ...this._blatt, laeuft: false, fehler: err && err.message || String(err) };
+    }
   }
   // ── Wächter (18.11.2026) ──
   /** Fenster „Wächter einrichten“ öffnen; `roh` = gespeicherter Wächter zum Bearbeiten. Kette, Home Assistant und die
@@ -8567,10 +9151,10 @@ var HeimnetzPanel = class extends i4 {
     }
   }
   meldungenKopieren() {
-    const liste = this._daten.meldungen || [];
-    if (navigator.clipboard) navigator.clipboard.writeText(alsMarkdown(liste)).catch(() => {
+    const liste2 = this._daten.meldungen || [];
+    if (navigator.clipboard) navigator.clipboard.writeText(alsMarkdown(liste2)).catch(() => {
     });
-    this.toast(t3("{n} Meldungen als Markdown kopiert", { n: liste.length }));
+    this.toast(t3("{n} Meldungen als Markdown kopiert", { n: liste2.length }));
   }
   async einstellungenSpeichern(werte) {
     try {
@@ -8654,7 +9238,7 @@ var HeimnetzPanel = class extends i4 {
   _blattInhalt() {
     const b3 = this._blatt;
     if (!b3) return A;
-    const art2 = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt }[b3.art];
+    const art2 = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt }[b3.art];
     return art2 ? art2(this) : geraetBlatt(this, b3);
   }
   render() {
@@ -8680,7 +9264,7 @@ var HeimnetzPanel = class extends i4 {
             <div class="leise" style="text-align:center;padding:8px">Heimnetz ${VERSION}</div>
           </div></div>`}
           <div class="schleier ${this._blatt ? "an" : ""}" @click=${() => this.schliessen()}></div>
-          <div class="sheet glas-panel ${this._blatt ? "an" : ""} ${["einstellungen", "waechter"].includes(this._blatt?.art) ? "breit" : ""}" role="dialog" aria-modal="true"
+          <div class="sheet glas-panel ${this._blatt ? "an" : ""} ${["einstellungen", "waechter", "wol", "wolplan"].includes(this._blatt?.art) ? "breit" : ""}" role="dialog" aria-modal="true"
             aria-labelledby="blatt-titel" tabindex="-1" ?inert=${!this._blatt} aria-hidden=${this._blatt ? "false" : "true"}>${this._blatt && !["melden", "github"].includes(this._blatt.art) ? meldenKnopf(this, true) : A}${this._blattInhalt()}</div>
           ${this._blatt ? A : meldenKnopf(this)}
           <div class="toast glas-panel ${this._toast ? "an" : ""}" role="status">${this._toast}</div>

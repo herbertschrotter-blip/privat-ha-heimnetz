@@ -123,6 +123,26 @@ sources:
       on_unavailable: block
       recovery: re_evaluate
 
+  # Wake on LAN (11.12.2026): Geräte aus der Integration „Wake on LAN“ (Hardware-Adresse, Knopf) und „Ping“ (im Netz).
+  # Einschalten und Zeitpläne drücken deren Knopf (button.press). Fehlt eine der beiden, zeigt der Reiter nur, was da
+  # ist; Hinzufügen (3.9) legt beide Einträge über ihren Einrichtungsdialog an.
+  - key: wake_on_lan
+    owner: wake_on_lan
+    interface: entities
+    domain: button
+    outage:
+      critical_for: []
+      on_unavailable: ignore
+      recovery: re_evaluate
+  - key: ping
+    owner: ping
+    interface: entities
+    domain: binary_sensor
+    outage:
+      critical_for: []
+      on_unavailable: ignore
+      recovery: re_evaluate
+
   # Ausfälle des Pi verstehen: Speicher von Home Assistant, Supervisor und Add-ons (alle 5 min), Systemprotokoll des
   # vorigen Starts (nur nach einem Ausfall) – lesend über die Supervisor-API; ohne HA OS fehlen diese Werte.
   - key: supervisor
@@ -226,6 +246,9 @@ owns:
       storage: store
       exposure: websocket
     - key: waechter  # Wächter mit Regeln (18.11.2026)
+      storage: store
+      exposure: websocket
+    - key: wol  # Wake on LAN: Zeitpläne und Haken „Vorbereiten“ je Gerät (11.12.2026)
       storage: store
       exposure: websocket
     # Zugangsdaten nur in den Optionen des Eintrags, nie an die Seite, in der Diagnose geschwärzt. Kein Update-Listener:
@@ -343,6 +366,13 @@ interfaces:
     - waechter/speichern
     - waechter/aendern
     - waechter/blinken
+    - wol
+    - wol/kandidaten
+    - wol/einschalten
+    - wol/plan
+    - wol/haken
+    - wol/pruefen
+    - wol/hinzufuegen
     - meldungen
     - meldung/neu
     - meldung/bild

@@ -55,6 +55,7 @@ Home Assistant oder HACS an der richtigen Stelle öffnen.
 | **Internet** | Woher das Internet kommt (erkannt oder unter ⚙ → 🌐 Zugang festgelegt) und die Werte dazu: **Mobilfunk** (Technik, Zellen, Signal, Neueinwahlen, Karte zum Mast), **DSL** (Synchronrate, Störabstandsmarge, Dämpfung, Fehler, Neusynchronisierungen), **Glasfaser** (Lichtleistung mit dem guten Bereich laut Box), **Kabel** (nur die Geschwindigkeit – Kanäle und Pegel gibt die Box über TR-064 nicht heraus), **Ersatzzugang** über einen Mobilfunk-Stick; bei einem **vorgeschalteten Modem** (ZTE, Huawei, TP-Link, Beta) dessen Funkwerte mit Herkunft „vom vorgeschalteten Modem“ |
 | **Verbrauch** | Datenmenge je Tag aus den Zählern von FRITZ!Box Tools |
 | **Protokoll** | Journal der Integration und Ereignisprotokoll der Box, mit Suche und Filter |
+| **Wake on LAN** | Geräte aus der Integration „Wake on LAN“ einschalten – auf Knopfdruck oder nach Zeitplan; ob sie im Netz sind (Ping, Box), Verlauf; Hinzufügen aus der Geräteliste mit Test (siehe unten) |
 
 Dazu: **Warnungen** aufs Handy (Gerät offline, wieder online, neues Gerät, Internet oder Box weg – siehe unten),
 Melden-Knopf für Fehler und Wünsche (lokal, auf Wunsch auch öffentlich auf GitHub), Diagnose-Download ohne private
@@ -117,6 +118,23 @@ Löschen nimmt das Skript wieder von der Steckdose; andere Skripte und Einstellu
 **Achtung:** Strom aus ist für den Pi und manche Router eine harte Notbremse (Datenträger, Firmware-Update). Deshalb
 die langen Wartezeiten; wer an einem Gerät gerade arbeitet, schaltet seinen Wächter aus.
 
+### Wake on LAN
+
+Im Reiter **Wake on LAN** stehen die Geräte, die in Home Assistant mit der Integration **„Wake on LAN“** eingerichtet
+sind – als Liste „im Netz“ und „aus“, mit Adresse, Ping, den letzten 24 Stunden und dem Zeitplan. Antippen klappt die
+Details auf. **Einschalten** (nur Admins) drückt den Knopf dieser Integration; Home Assistant schickt das Magic Packet,
+Heimnetz wartet bis zu 5 Minuten auf ein Lebenszeichen und schreibt das Ergebnis ins Journal. Ausschalten kann
+Heimnetz nicht.
+
+- **Zeitpläne:** Uhrzeit und Wochentage, auf Wunsch nicht an Feiertagen (Österreich); läuft das Gerät schon, passiert
+  nichts. Kommt es nicht ins Netz, schickt Heimnetz auf Wunsch einmal neu und meldet es über das Ziel aus
+  ⚙ → 🔔 Warnungen (Ereignis `heimnetz_warnung`, `art`: `wol`).
+- **Hinzufügen und prüfen:** Gerät aus der Geräteliste der Box wählen (Vorschläge: PC, Server, NAS per Kabel), die
+  Einstellungen am Gerät abhaken (BIOS, Netzwerkkarte, Windows-Schnellstart …), Gerät herunterfahren – Heimnetz schickt
+  das Paket und wartet. Hat es geklappt, legt Heimnetz in Home Assistant „Wake on LAN“ und auf Wunsch „Ping“ an.
+- Gut geht es per Kabel und aus dem ausgeschalteten Zustand. Laptops wachen meist nur aus dem Standby auf, über WLAN
+  klappt es selten (manche Fernseher können es).
+
 ## Voraussetzungen
 
 ### Muss – ohne das läuft Heimnetz nicht
@@ -146,6 +164,7 @@ die langen Wartezeiten; wer an einem Gerät gerade arbeitet, schaltet seinen Wä
 | **Kennwort der Weboberfläche** eines vorgeschalteten Modems, unter ⚙ → 🌐 Zugang (nur bei Internet über ein eigenes Modem vor der Box) | Funkwerte vom Modem im Reiter Internet und in den Mobilfunk-Entitäten | die meisten Modems geben ohne Anmeldung keine Signalwerte heraus; Befund „Kennwort fehlt“ |
 | Integration **Huawei LTE**, **NETGEAR LTE** oder **Teltonika** (in Home Assistant enthalten) für das Modem davor | Heimnetz liest deren Entitäten, statt das Gerät selbst zu fragen | Huawei fragt Heimnetz selbst (mit Kennwort); NETGEAR und Teltonika nur erkennen |
 | **Shelly-Steckdose** ab Generation 2 (z. B. Plus Plug S) je Gerät, das ein Wächter neu starten soll; feste Adresse in der FRITZ!Box empfohlen | Stufe 2 des Wächters (Strom aus/ein), auch wenn Home Assistant hängt | nur der sanfte Neustart (FRITZ!Box, Modem); kein Wächter für Home Assistant |
+| Integrationen **Wake on LAN** und **Ping** (in Home Assistant enthalten; Heimnetz legt sie beim Hinzufügen auf Wunsch selbst an), Home Assistant im selben Netz wie die Geräte | Reiter Wake on LAN: einschalten, Zeitpläne, „im Netz“ per Ping | Reiter leer; ohne Ping „im Netz“ nur nach der Geräteliste der Box |
 
 ## Installation
 
@@ -213,6 +232,7 @@ Heimnetz arbeitet lokal. Nach außen geht nur:
 | GitHub | vorausgefülltes Issue – öffnet der **Browser**, abgeschickt mit dem eigenen Konto | nur, wenn man selbst „öffentlich auf GitHub“ meldet |
 | notify-Dienst von Home Assistant (Companion App → Push-Dienst von Google bzw. Apple) | Text der Warnung: Gerätename, IP, Verbindung, Dauer | nur, wenn unter ⚙ → 🔔 Warnungen ein Ziel gewählt ist (ab Werk: keines) |
 | Vorgeschaltetes Gerät im eigenen Heimnetz (nur private Adressen) | Suche: Startseite an wenigen Adressen nacheinander (gespeicherte, Vorschlag der Box, 192.168.0.1, 192.168.1.1, 192.168.8.1, 192.168.18.1, 192.168.100.1) bis ein Gerät erkannt ist; danach nur lesende Abfragen und die Anmeldung mit dem hinterlegten Kennwort (höchstens ein Versuch, abgelehnt: kein weiterer) | nur bei Internet über ein vorgeschaltetes Gerät: alle 10 Minuten, beim Einrichten, bei „↻ Erneut suchen“ und unter ⚙ → Diagnose „Abfragen“ |
+| Eigenes Heimnetz (Broadcast) | Magic Packet (Hardware-Adresse des Geräts) an UDP-Port 9 – über die Integration „Wake on LAN“, beim Prüfen eines neuen Geräts von Heimnetz selbst; dazu Ping bzw. TCP-Verbindungsversuche an das Gerät, um zu sehen, ob es läuft | nur beim Einschalten, nach einem Zeitplan und beim Prüfen |
 | Shelly-Steckdosen im eigenen Heimnetz (nur private Adressen) | Suche: `GET /shelly` an den Steckdosen aus der Shelly-Integration und der Geräteliste der Box (Name beginnt mit „shelly“); Wächter: Skript „heimnetz-waechter“ und seine Regeln (KVS) anlegen, ändern, löschen, Zustand und Leistung lesen, auf Knopfdruck kurz blinken; mit dem hinterlegten Kennwort der Steckdosen | nur mit eingerichtetem Wächter: alle 2 Minuten lesen; einspielen beim Speichern |
 | FRITZ!Box bzw. vorgeschaltetes Gerät | Wächter Stufe 1: Neustart (TR-064 `Reboot`, goform `REBOOT_DEVICE`, HiLink `device/control`, TP-Link `reboot`) – nie eine Einstellung | nur mit Wächter „Internet“, höchstens einmal je Gerät und Störung |
 | Supervisor von Home Assistant OS (lokal) | lesend: Speicher von Home Assistant, Supervisor und Add-ons, Startzeit des Pi, Systemprotokoll des vorigen Starts | Speicher alle 5 Minuten; das Protokoll nur nach einem Ausfall |
@@ -432,6 +452,7 @@ Home Assistant or HACS at the right place.
 | **Internet** | Where the internet comes from (detected or set under ⚙ → 🌐 Access) and its values: **mobile** (technology, cells, signal, reconnects, map to the mast), **DSL** (sync rate, noise margin, attenuation, errors, resyncs), **fibre** (optical power with the good range reported by the box), **cable** (speed only – the box does not provide channels and levels via TR-064), **backup access** via a mobile stick; with an **upstream modem** (ZTE, Huawei, TP-Link, beta) its radio values, marked “from the upstream modem” |
 | **Usage** | Data per day from the FRITZ!Box Tools counters |
 | **Log** | Journal of the integration and the box event log, with search and filter |
+| **Wake on LAN** | Switch on devices from the “Wake on LAN” integration – on demand or on a schedule; whether they are online (ping, box), history; add from the device list with a test (see below) |
 
 Plus: **alerts** to your phone (device offline, back online, new device, internet or box down – see below), a
 report button for bugs and wishes (stored locally, optionally also public on GitHub), a diagnostics download without
@@ -495,6 +516,22 @@ removes the script from the plug; other scripts and settings of the plug stay un
 **Caution:** cutting the power is a hard emergency brake for the Pi and some routers (storage, firmware update). Hence the
 long waiting times; switch a watchdog off while you work on its device.
 
+#### Wake on LAN
+
+The **Wake on LAN** tab lists the devices set up in Home Assistant with the **“Wake on LAN”** integration – grouped
+“online” and “off”, with address, ping, the last 24 hours and the schedule. Tap a row for details. **Switch on** (admins
+only) presses that integration's button; Home Assistant sends the magic packet, Heimnetz waits up to 5 minutes for a
+sign of life and writes the result to the journal. Heimnetz cannot switch devices off.
+
+- **Schedules:** time and weekdays, optionally not on public holidays (Austria); nothing happens if the device is
+  already running. If it does not come online, Heimnetz optionally sends once more and reports it via the target in
+  ⚙ → 🔔 Alerts (event `heimnetz_warnung`, `art`: `wol`).
+- **Add and test:** pick a device from the box's device list (suggested: wired PC, server, NAS), tick off the settings on
+  the device (BIOS, network card, Windows fast startup …), shut it down – Heimnetz sends the packet and waits. If it
+  worked, Heimnetz creates “Wake on LAN” and, if wanted, “Ping” in Home Assistant.
+- It works best by cable and from shutdown. Laptops usually wake only from sleep; over Wi-Fi it rarely works (some TVs
+  can).
+
 ### Requirements
 
 #### Must – Heimnetz does not run without
@@ -524,6 +561,7 @@ long waiting times; switch a watchdog off while you work on its device.
 | **Web interface password** of an upstream modem, under ⚙ → 🌐 Access (only when the internet comes through an own modem in front of the box) | radio values from the modem in the Internet tab and in the mobile entities | most modems give no signal values without login; finding “Password missing” |
 | Integration **Huawei LTE**, **NETGEAR LTE** or **Teltonika** (built into Home Assistant) for that modem | Heimnetz reads its entities instead of querying the device itself | Heimnetz queries Huawei itself (with password); NETGEAR and Teltonika detection only |
 | **Shelly plug** of generation 2 or newer (e.g. Plus Plug S) for each device a watchdog should restart; a fixed address in the FRITZ!Box is recommended | stage 2 of the watchdog (power cycle), even when Home Assistant hangs | soft restart only (FRITZ!Box, modem); no watchdog for Home Assistant |
+| Integrations **Wake on LAN** and **Ping** (built into Home Assistant; Heimnetz can create them when adding a device), Home Assistant on the same network as the devices | Wake on LAN tab: switch on, schedules, “online” via ping | tab empty; without ping, “online” only from the box's device list |
 
 ### Installation
 
@@ -591,6 +629,7 @@ Heimnetz works locally. Only this leaves your network:
 | GitHub | prefilled issue – opened by the **browser**, submitted with your own account | only when you report "publicly on GitHub" yourself |
 | notify service of Home Assistant (companion app → push service of Google or Apple) | text of the alert: device name, IP, connection, duration | only if a target is chosen under ⚙ → 🔔 Alerts (default: none) |
 | Upstream device in your own home network (private addresses only) | search: home page at a few addresses (stored one, box suggestion, 192.168.0.1, 192.168.1.1, 192.168.8.1, 192.168.18.1, 192.168.100.1) until a device is recognised; then read-only queries and the login with the stored password (at most one attempt; rejected: no further attempt) | only with internet via an upstream device: every 10 minutes, at setup, on “↻ Search again” and under ⚙ → Diagnostics “Query” |
+| Your own home network (broadcast) | Magic packet (hardware address of the device) to UDP port 9 – via the “Wake on LAN” integration, when testing a new device sent by Heimnetz itself; plus ping or TCP connection attempts to the device to see whether it runs | only when switching on, on a schedule and when testing |
 | Shelly plugs in your own home network (private addresses only) | search: `GET /shelly` at the plugs from the Shelly integration and the box's device list (name starts with “shelly”); watchdog: create, change, delete the script “heimnetz-waechter” and its rules (KVS), read state and power, blink briefly on request; with the stored password of the plugs | only with a watchdog set up: read every 2 minutes; install on saving |
 | FRITZ!Box or upstream device | watchdog stage 1: restart (TR-064 `Reboot`, goform `REBOOT_DEVICE`, HiLink `device/control`, TP-Link `reboot`) – never a setting | only with an “Internet” watchdog, at most once per device and outage |
 | Supervisor of Home Assistant OS (local) | read-only: memory of Home Assistant, supervisor and add-ons, start time of the Pi, system log of the previous boot | memory every 5 minutes; the log only after an outage |

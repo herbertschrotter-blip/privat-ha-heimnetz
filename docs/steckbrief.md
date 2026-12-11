@@ -1,8 +1,8 @@
 # Modul Heimnetz
 
-Steckbrief nach HA-Grundsatz G-19; maschinenlesbar in `module.yaml`. Stand 0.38.0 (Veröffentlichung als „Heimnetz“
+Steckbrief nach HA-Grundsatz G-19; maschinenlesbar in `module.yaml`. Stand 0.40.0 (Veröffentlichung als „Heimnetz“
 mit 0.23.0, WU-0006; seitdem Internet und Zugang mit vorgeschaltetem Gerät WU-0009, Warnungen WU-0010, Diagnose-Log,
-Wächter, Ausfallbericht, Lagebild und Netzkarte – siehe `docs/entscheidungen.md`). Für Nutzer: `README.md`
+Wächter, Ausfallbericht, Lagebild und Netzkarte, Wake on LAN – siehe `docs/entscheidungen.md`). Für Nutzer: `README.md`
 (Voraussetzungen muss/soll/kann).
 
 ## 1 Zweck
@@ -10,7 +10,8 @@ Zeigt, wie es dem Heimnetz und dem Internetzugang geht (FRITZ!Box mit Mobilfunk,
 Österreich; DSL, Glasfaser, Kabel und ein vorgeschaltetes Modem nach dem, was Box bzw. Gerät melden): Gesamtstand und
 Befunde als Lagebild, Journal, Protokoll der Box, Geräte mit WLAN und Netzkarte, Internet (Mobilfunk-Empfang, Leitung,
 Zugang), Speedtest-Auswertung und Datenverbrauch auf eigener Seite. Dazu Warnungen aufs Handy, wenn Geräte, Internet
-oder Box weg sind, und – nur wenn ein Admin einen einrichtet – Wächter, die ein hängendes Gerät neu starten.
+oder Box weg sind, und – nur wenn ein Admin einen einrichtet – Wächter, die ein hängendes Gerät neu starten. Dazu
+Wake on LAN: Geräte aus der gleichnamigen Integration einschalten, auf Knopfdruck oder nach Zeitplan.
 Deutsch und Englisch nach der Sprache von Home Assistant bzw. dem Profil des Nutzers.
 
 ## 2 Nicht-Ziele
@@ -20,7 +21,9 @@ Durchsatz, Datenmenge, Betriebszeit). Ausnahmen vom reinen Lesen (Begründung in
 Ookla-Messungen auslösen (Messplan), Warnungen über den gewählten notify-Dienst (WU-0010, ab Werk keiner; immer das
 Ereignis `heimnetz_warnung`), der Wächter (FRITZ!Box per TR-064 und vorgeschaltetes Gerät per Weboberfläche neu
 starten, eigenes Skript „heimnetz-waechter“ samt KVS auf gewählten Shelly-Steckdosen anlegen/ändern/löschen und
-blinken) und die Anmeldung an der Weboberfläche eines vorgeschalteten Geräts (nur lesend).
+blinken), Wake on LAN (nur einschalten: Knopf der Integration „Wake on LAN“ drücken, beim Prüfen eines neuen Geräts
+das Magic Packet selbst ins eigene Heimnetz; auf Wunsch die Einträge „Wake on LAN“ und „Ping“ anlegen) und die
+Anmeldung an der Weboberfläche eines vorgeschalteten Geräts (nur lesend).
 
 ## 3 Ausbaustufe
 Stufe 4: eigene Integration mit eigener Seite (Panel). Stufe 1 reicht nicht: Ereignisprotokoll, Gerätetabelle,
@@ -33,7 +36,8 @@ Bibliotheken `fritzconnection` ≥ 1.15.1 (dieselbe wie dort), `huawei-lte-api` 
 HACS) – ohne gibt es keinen Speedtest, alles andere läuft; Met.no (`met`) und Holiday (`holiday`) für Wetter und
 Feiertag in der Momentaufnahme. Kann: OpenCellID-Schlüssel (Optionen); Companion App bzw. notify-Dienst für Warnungen;
 Shelly-Steckdosen Gen 2+ (Integration `shelly`) für den Wächter; Integrationen Huawei LTE, NETGEAR LTE, Teltonika für
-ein vorgeschaltetes Gerät; Scribe bzw. InfluxDB als Langzeitarchiv; HA OS (Supervisor) für den Ausfallbericht.
+ein vorgeschaltetes Gerät; Wake on LAN (`wake_on_lan`) und Ping (`ping`) für den Reiter Wake on LAN; Scribe bzw.
+InfluxDB als Langzeitarchiv; HA OS (Supervisor) für den Ausfallbericht.
 Mindestversion Home Assistant 2026.10.1 (`hacs.json`).
 
 ## 5 Quellen
@@ -73,7 +77,7 @@ Einstellungen prüfen (`einstellungen`), Messplan (`messplan`), Schwärzen für 
 | Journal, Protokoll der Box, Gedächtnis | Heimnetz | `heimnetz/heimnetz.db` | Abruf |
 | Speedtest-Messungen, Momentaufnahme, Merkliste gelöschter Messungen | Ookla (Messwert), Heimnetz (Protokoll mit Grundlast) | `heimnetz/heimnetz.db` | Speedtest-Protokoll; Löschen über `heimnetz/messung/loeschen` (nur Admin) |
 | Diagnose-Log, Speicherstand je Programm | Heimnetz | `heimnetz/heimnetz.db` | Abruf (Diagnose-Log nur mit Schalter), Ausfall-Baustein |
-| Einstellungen der Seite, Messplan, Arten, Warnungen, Zugang, Wächter, letzte Serie | Heimnetz | Integrations-Speicher `heimnetz.<Eintrag>` | WebSocket (nur Admin) |
+| Einstellungen der Seite, Messplan, Arten, Warnungen, Zugang, Wächter, Wake on LAN (Zeitpläne, Haken), letzte Serie | Heimnetz | Integrations-Speicher `heimnetz.<Eintrag>` | WebSocket (nur Admin) |
 | Gemerkte Orte (Mast, OSM, OpenCellID-Abzug) | Heimnetz (Kopie fremder Daten) | `heimnetz.<Eintrag>.mast`, `.osm`, `.ocid` | Abruf |
 | Kennwörter (vorgeschaltetes Gerät, Shelly), OpenCellID-Schlüssel | Heimnetz | Config Entry `options` | WebSocket (nur setzen/entfernen) bzw. Optionsdialog |
 | Skript „heimnetz-waechter“ und seine KVS-Schlüssel auf den Steckdosen | Heimnetz (auf fremdem Gerät) | Shelly | `heimnetz/waechter/speichern`, `/aendern` |
@@ -112,18 +116,19 @@ Die Optionen werden bei jeder Verwendung frisch gelesen; es gibt keinen Update-L
 Eigene Aktion `heimnetz.ticket` (nur Admin, mit Antwort): Status, Notiz, Version, Commit eines Tickets ändern – für
 `tools/ticket.py`. Die Integration ruft nach ihrem Messplan, auf „Jetzt messen“ oder für eine Serie die Aktion
 `ookla_speedtest.run_speedtest` der Ookla-Integration auf. Warnungen gehen über den gewählten notify-Dienst; jede
-feuert das Ereignis `heimnetz_warnung` (`art` `offline`, `online`, `neu`, `internet`, `test`, `waechter`; dazu
+feuert das Ereignis `heimnetz_warnung` (`art` `offline`, `online`, `neu`, `internet`, `test`, `waechter`, `wol`; dazu
 `geraet`, `ip`, `verbindung`, `dauer`, `oft`, `nachricht`).
 
 WebSocket `heimnetz/*` (vollständige Liste in `module.yaml`; jeder Befehl nimmt zusätzlich `sprache` an): je Reiter
 `uebersicht`, `speedtest` (tage 7/28/84, groesse down/up/ping, grundlast aus/halb/mit, server), `speedtest/kachel`
 (Messungen hinter einer Stundenkachel), `geraete`, `geraet` (Kennung statt Hardware-Adresse, tage), `netzkarte`,
 `wlan`, `internet`, `mobilfunk` (tage 1/7/30), `verbrauch` (tage 7/30), `protokoll` (journal/internet/wlan/system,
-nur_warnungen, suche), `waechter`. Einstellungen: `einstellungen`, `einstellungen/setzen`, `messplan/setzen`, `messen`,
+nur_warnungen, suche), `waechter`, `wol`. Einstellungen: `einstellungen`, `einstellungen/setzen`, `messplan/setzen`, `messen`,
 `serie`, `messung/loeschen`, `geraet/art`, `arten`, `art/neu`, `art/aendern`, `art/loeschen`, `warnungen`,
 `warnungen/setzen`, `warnungen/geraet`, `warnungen/test`, `zugang`, `zugang/setzen`, `zugang/suchen`, `modem`
 (Diagnose des vorgeschalteten Geräts), `einrichtung`, `diagnoselog`, `diagnoselog/setzen`, `diagnoselog/loeschen`,
-`diagnoselog/datei`, `waechter/vorschlag`, `waechter/speichern`, `waechter/aendern`, `waechter/blinken` – Ändern und
+`diagnoselog/datei`, `waechter/vorschlag`, `waechter/speichern`, `waechter/aendern`, `waechter/blinken`,
+`wol/kandidaten`, `wol/einschalten`, `wol/plan`, `wol/haken`, `wol/pruefen`, `wol/hinzufuegen` – Ändern und
 Diagnose nur Admin. Tickets: `meldungen`, `meldung/neu` (jeder), `meldung/bild` (ein Bild je Aufruf, höchstens 3, nur
 in den ersten 10 Minuten), `meldung/bild_zeigen`, `meldung/github` (Vorschau und Link für ein öffentliches Issue,
 speichert nichts), `meldung/status` und `meldung/loeschen` (nur Admin). Antworten sind fertig gerechnet.
@@ -150,7 +155,7 @@ Verlustfenster für unbestätigte Archivdaten entfällt damit.
 ## 12 Oberfläche
 Seite „Heimnetz“ in der Seitenleiste (Panel, Lit, G-22) nach den Mockups unter `mockups/` (Seitenliste
 `mockups/seiten.json`): Reiter Übersicht (Lagebild), Speedtest, Geräte (mit WLAN und Netzkarte: Fluss, Radar),
-Internet (Mobilfunk, DSL, Glasfaser, Kabel, vorgeschaltetes Gerät), Verbrauch, Protokoll, Wächter; ⚙ mit
+Internet (Mobilfunk, DSL, Glasfaser, Kabel, vorgeschaltetes Gerät), Verbrauch, Protokoll, Wächter, Wake on LAN; ⚙ mit
 Einstellungen, Zugang, Warnungen, Arten, Diagnose, Meldungen. Deutsch/Englisch nach dem Profil des Nutzers;
 Melden-Knopf unten rechts. Daten nur über WebSocket. Quellen `frontend/src`, gebaut mit
 `node custom_components/heimnetz/frontend/bauen.mjs`; neue Darstellung zuerst im Mockup (Mockup-Policy).

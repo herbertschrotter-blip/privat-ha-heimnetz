@@ -17,6 +17,7 @@ from custom_components.heimnetz.box import BoxInfo
 from custom_components.heimnetz.logik import leitung as ln
 from custom_components.heimnetz.logik import vorgeschaltet as ve
 from custom_components.heimnetz.logik import waechter as wa
+from custom_components.heimnetz.logik import wol
 from custom_components.heimnetz.logik import zugang as zg
 from custom_components.heimnetz.logik.ereignis import WARNUNG, Ereignis
 from custom_components.heimnetz.logik.messung import Messung
@@ -42,6 +43,7 @@ BEFEHLE = {
     "warnungen": {},  # WU-0010
     "waechter": {},  # Wächter (18.11.2026)
     "netzkarte": {},  # Netzkarte (1.9, 20.11.2026)
+    "wol": {},  # Wake on LAN (1.12, 11.12.2026)
 }
 # WU-0009: Reiter „Internet“ je Zugangsart – DSL, Glasfaser und Kabel mit erfundenen Werten in der Form der FRITZ!-Doku
 ANDERE_ZUGAENGE = {
@@ -193,6 +195,39 @@ async def test_antworten_haben_die_form_der_vorlage(
                     "waechter",
                     WARNUNG,
                     "FRITZ!Box 6860 5G: Strom 30 s aus und wieder ein",
+                ),
+            )
+        ],
+    )
+    # Wake on LAN: ein Gerät aus der Integration (Knopf, Ping) mit Zeitplan und einem Ereignis
+    wol_e = MockConfigEntry(
+        domain="wake_on_lan", title="Server", options={"mac": "00:11:22:33:44:01"}
+    )
+    wol_e.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "button", "wake_on_lan", "00:11:22:33:44:01", config_entry=wol_e
+    )
+    ping_e = MockConfigEntry(domain="ping", title="Ping", options={"host": "192.168.170.60"})
+    ping_e.add_to_hass(hass)
+    p_ = er.async_get(hass).async_get_or_create(
+        "binary_sensor", "ping", "192.168.170.60", config_entry=ping_e
+    )
+    hass.states.async_set(p_.entity_id, "on")
+    await lz.einstellungen.async_wol_setzen(
+        plaene=[
+            wol.plan_pruefen(
+                {"mac": "00:11:22:33:44:01", "zeit": "07:00", "tage": [0, 1, 2, 3, 4]},
+                ["00:11:22:33:44:01"],
+            )
+        ]
+    )
+    await hass.async_add_executor_job(
+        db.journal_schreiben,
+        [
+            Journalzeile(
+                time.time() - 7200,
+                Ereignis(
+                    "wol", "info", "Server: nach 1:48 im Netz (Zeitplan)", "00:11:22:33:44:01"
                 ),
             )
         ],

@@ -50,7 +50,7 @@ VORGABE_AN = frozenset({"netz", "smart", "haushalt", "kamera"})
 AUSGENOMMEN = {"mobil": merke("ausgenommen – gehen unterwegs dauernd offline")}
 IMMER, NIE, GRUPPE = "immer", "nie", "gruppe"
 AUSNAHMEN = (IMMER, NIE)
-ARTEN = ("offline", "online", "neu", "internet", "test", "waechter")
+ARTEN = ("offline", "online", "neu", "internet", "test", "waechter", "wol")
 ZURUECK_HOECHSTENS = 20  # so viele Meldungen warten höchstens auf das Internet
 OFT_AB = 3  # so oft offline binnen OFT_S: letzte Meldung mit Hinweis, danach still
 OFT_S = 86_400
@@ -193,7 +193,9 @@ class Meldung:
     box: bool = False  # internet: die FRITZ!Box war (auch) nicht erreichbar
     zufall: bool = False  # neu: zufällige private WLAN-Adresse
     oft: int = 0  # offline: das wievielte Mal binnen 24 h (ab OFT_AB die letzte Meldung)
-    nachricht: str = ""  # waechter: fertiger Text in der Sprache der Warnungen (logik.waechter)
+    nachricht: str = (
+        ""  # waechter, wol: fertiger Text in der Sprache der Warnungen (logik.waechter)
+    )
 
     def text(self, sprache: str, tz: tzinfo) -> str:
         n = ohne_mac(anzeigename(self.name, sprache))
@@ -248,6 +250,8 @@ class Meldung:
             )
         if self.art == "waechter":
             return t("Wächter: {text}", sprache, text=self.nachricht)
+        if self.art == "wol":  # Wake on LAN (11.12.2026): fertiger Text aus logik.wol
+            return self.nachricht
         return t("Testnachricht von Heimnetz – so kommen Warnungen an.", sprache)
 
     def ereignis(self, sprache: str, tz: tzinfo) -> dict[str, Any]:

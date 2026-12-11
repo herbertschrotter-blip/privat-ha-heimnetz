@@ -15,7 +15,8 @@ nachgetragen.
 - Ausdrücklich nicht: eigene Speedtest-Messung (das macht die Ookla-Integration, siehe unten); Geräte steuern oder
   Einstellungen der FRITZ!Box ändern – die Integration liest nur. Ausnahmen: Ookla-Messungen auslösen (Messplan), – seit
   WU-0010 – Warnungen über notify-Dienste von Home Assistant schicken (siehe „Warnungen und eigene Arten“) und – seit
-  0.33.0 – der Wächter: hängende Geräte neu starten (siehe „Wächter“). Einstellungen ändert Heimnetz weiterhin nie.
+  0.33.0 – der Wächter: hängende Geräte neu starten (siehe „Wächter“) und – seit 0.40.0 – Wake on LAN: Geräte
+  einschalten (siehe „Wake on LAN“). Einstellungen ändert Heimnetz weiterhin nie.
 
 ## Ablösung des Altbestands (Herbert, 12.10.2026)
 
@@ -659,6 +660,38 @@ nachgetragen.
   Unterschied keine; ohne Messung in den nächsten 12 Stunden „keine Messungen“ statt „bleibt so“ (0.39.0). Trend erst ab
   zwei Wochen: beim Zeitraum 7 Tage keiner – halbe Wochen verglichen Werktage mit dem Wochenende, ältere Wochen passten
   nicht zum gewählten Zeitraum.
+
+## Wake on LAN (Herbert, 11.12.2026)
+
+- Auftrag: eigener Reiter „Wake on LAN“ mit den eingerichteten Geräten (z. B. ein Server), ob sie im Netz sind, Ping,
+  Zeitsteuerung; Hinzufügen über die Geräteliste mit Prüfen und Hinweisen zu BIOS und Netzwerkkarte. Mockup 1.12 (0.4,
+  Liste statt Kacheln: „nicht solche kacheln … übersichtlicher“) und 3.9 (0.1) abgenommen mit „ja bau das!“.
+- **Ausnahme von „liest nur“ (freigegeben mit dem Bauauftrag):** nur einschalten, nie ausschalten; nur Admins; nur
+  Geräte, die in Home Assistant mit der Integration „Wake on LAN“ eingerichtet sind. „Einschalten“ und Zeitpläne
+  drücken deren Knopf (`button.press`) – das Paket schickt Home Assistant. Einzige eigene Sendung: beim Prüfen eines
+  neuen Geräts (3.9), das noch keinen Knopf hat, schickt Heimnetz das Magic Packet selbst (UDP Port 9 an den Broadcast
+  des Heimnetzes, /24 aus der Adresse des Geräts, und 255.255.255.255) – nie nach außen. Nach erfolgreichem Prüfen legt
+  es auf Wunsch die Einträge „Wake on LAN“ und „Ping“ über deren Einrichtungsdialog an und benennt Gerät und Knopf
+  („<Name> Einschalten“) – wie von Hand; sonst ändert es an anderen Integrationen nichts.
+- **Woher:** Geräte aus den Einträgen von `wake_on_lan` (Hardware-Adresse aus Daten/Optionen, Knopf aus dem
+  Entitätsregister); „im Netz“ aus `ping` (gleiche Adresse), sonst aus der Geräteliste der Box. Zugeordnet über die
+  Hardware-Adresse; an die Seite geht nur die Kennung und die letzten zwei Bytes („…:44:55“).
+- **Lebenszeichen nach dem Wecken:** alle 5 s, höchstens 5 min: Ping ohne Rechte (icmplib, wenn vorhanden) oder TCP an
+  üblichen Ports (445, 3389, 22, 80, 139, 5357, 8080 – auch „abgelehnt“ heißt „da“), dazu „Ping“ bzw. Box. Läuft das
+  Gerät schon, wird nicht gesendet. Nicht aufgewacht: Journal (Art `wol`, Stufe Warnung), bei Zeitplänen auf Wunsch
+  einmal neu senden und über das Ziel der Warnungen melden (`heimnetz_warnung`, `art: wol`).
+- **Zeitpläne:** Uhrzeit (Ortszeit von Home Assistant) und Wochentage, auf Wunsch nicht an österreichischen
+  Feiertagen (bundesweit, Ostern nach Meeus/Jones/Butcher – ohne Kalender-Integration), höchstens 20. Laptops (Name
+  wie „Laptop“, „ThinkPad“ …) gelten als „nur aus dem Standby“ und bekommen keinen Zeitplan.
+- **Kandidaten (3.9):** Geräte der Box ohne Wake on LAN nach Art und Anschluss: PC/Server/NAS per Kabel „gut“;
+  Laptop, Fernseher, unbekannt per Kabel, Computer im WLAN „meist nicht weckbar“; Handy, Smart Home, Kamera,
+  Haushalt, Netzwerk, Drucker ausgeblendet. Ob ein Gerät Wake on LAN kann, zeigt nur der Test (es meldet das nirgends).
+- **Prüfen:** warten, bis das Gerät zweimal hintereinander nicht antwortet (höchstens 15 min), dann senden (automatisch
+  oder „Jetzt senden“), 5 min auf ein Lebenszeichen warten. Die Haken „Vorbereiten“ (BIOS, Netzwerkkarte, Schnellstart
+  …) setzt der Besitzer selbst; schlägt der Test fehl, nennt die Seite die offenen zuerst.
+- Gespeichert im Einstellungsspeicher (Schlüssel `wol`: Zeitpläne, Haken je Hardware-Adresse; ohne neue Version).
+  Laufende Weckvorgänge und das Prüfen nur im Speicher. Die Kopfzeile bleibt in allen Reitern gleich (0.39.0) – die
+  Zusammenfassung „x von y an“ steht im Kopf der Liste statt im großen Kopf des Mockups.
 
 ## Offene Entscheidungen
 

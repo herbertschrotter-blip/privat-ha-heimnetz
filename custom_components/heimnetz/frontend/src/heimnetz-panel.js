@@ -14,6 +14,7 @@ import { einstellungenBlatt } from './ansichten/einstellungen.js';
 import { verbrauch } from './ansichten/verbrauch.js';
 import { protokoll } from './ansichten/protokoll.js';
 import { waechter, waechterBlatt } from './ansichten/waechter.js';
+import { wol, wolBlatt, wolPlanBlatt } from './ansichten/wol.js';
 import { MB_MAX, MB_PX, alsMarkdown, bildBlatt, githubBlatt, meldenBlatt, meldenKnopf, meldungenBlatt } from './ansichten/melden.js';
 
 export const VERSION = typeof __HEIMNETZ_VERSION__ === 'string' ? __HEIMNETZ_VERSION__ : 'entwicklung';
@@ -25,11 +26,13 @@ export const REITER = [
   ['verbrauch', merke('Verbrauch')],
   ['protokoll', merke('Protokoll')],
   ['waechter', merke('Wächter')], // 18.11.2026: Neustart hängender Geräte über Shelly-Steckdosen
+  ['wol', merke('Wake on LAN')], // 11.12.2026: Geräte einschalten (nur einschalten), Zeitpläne
 ]; // Namen deutsch (Schlüssel der Übersetzung), angezeigt über t()
 // Symbole der Reiterleiste: am Handy nur sie (Herbert, 18.11.2026), ab 700 px Breite der Text
-export const SYMBOL = { uebersicht: '🏠', speedtest: '⚡', geraete: '📱', internet: '🌐', verbrauch: '📊', protokoll: '📋', waechter: '🛡️' };
-const ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter };
+export const SYMBOL = { uebersicht: '🏠', speedtest: '⚡', geraete: '📱', internet: '🌐', verbrauch: '📊', protokoll: '📋', waechter: '🛡️', wol: '⏻' };
+const ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter, wol };
 const NEU_LADEN_MS = 60_000;
+const SCHNELL_MS = 5_000; // Wake on LAN: solange ein Gerät geweckt oder geprüft wird
 const KACHEL_WARTEN_MS = 150; // Überfahren einer Stundenkachel: so lange stehen bleiben, bis das Popup abfragt
 const ENTWURF = 'heimnetz-melden-entwurf'; // FE-0001: Entwurf überlebt ein Neuladen der Seite (z. B. nach der Galerie)
 
@@ -108,6 +111,7 @@ export class HeimnetzPanel extends LitElement {
       mobilfunk: { tage: 1 },
       verbrauch: { tage: 30 },
       protokoll: { art: 'journal', nur_warnungen: false, suche: '' },
+      wol: { offen: null }, // aufgeklapptes Gerät
     };
   }
 
@@ -158,6 +162,7 @@ export class HeimnetzPanel extends LitElement {
     clearTimeout(this._toastZeit);
     clearTimeout(this._serieTakt);
     this._serieTakt = null;
+    clearTimeout(this._schnellTakt);
     super.disconnectedCallback();
   }
 
@@ -242,6 +247,7 @@ export class HeimnetzPanel extends LitElement {
       Object.keys(auftraege).forEach((k, i) => { neu[k] = werte[i]; });
       this._daten = neu;
       this._fehler = '';
+      this._schnell(reiter);
       // neue Messungen: gemerkte Kachel-Listen verwerfen, ein offenes Popup frisch holen
       this._kachelSpeicher = new Map();
       if (this._kachel && this._kachel.daten && reiter === 'speedtest') this._kachelHolen(this._kachel.tag, this._kachel.stunde, this._kachel.fest, true);
@@ -427,6 +433,143 @@ export class HeimnetzPanel extends LitElement {
     }
     else if (art === 'bild') this.meldungenOeffnen();
     else this.zu();
+  }
+
+  // ── Wake on LAN (11.12.2026) ──
+
+  /** Solange ein Gerät geweckt oder geprüft wird, alle 5 s nachsehen (sonst wie immer jede Minute). */
+  _schnell(reiter) {
+    clearTimeout(this._schnellTakt);
+    const d = this._daten.wol;
+    if (reiter === 'wol' && d && d.aktiv) this._schnellTakt = setTimeout(() => this.laden(), SCHNELL_MS);
+  }
+
+  wolOffen(id) {
+    this.setze('wol', { offen: id }, false);
+  }
+
+  async _wol(befehl, parameter, ok) {
+    try {
+      const r = await this.ws(befehl, parameter);
+      if (ok) this.toast(ok(r));
+      await this.laden();
+      return r;
+    } catch (err) {
+      this.toast(t('Wake on LAN: {fehler}', { fehler: (err && err.message) || err }));
+      return null;
+    }
+  }
+
+  async wolEinschalten(id) {
+    if (!this.istAdmin) return;
+    const g = (this._daten.wol?.geraete || []).find((x) => x.id === id);
+    await this._wol('wol/einschalten', { geraet: id }, (r) => ({
+      laeuft: t('{name} läuft schon', { name: g?.name }),
+      wartet: t('{name} wird schon geweckt', { name: g?.name }),
+    }[r.ergebnis] || t('{name}: Paket gesendet', { name: g?.name })));
+  }
+
+  /** Fenster „Zeitplan“: `plan` zum Bearbeiten, sonst neu (für `geraet`, sonst das erste Gerät). */
+  wolPlanOeffnen(plan, geraet) {
+    const geraete = (this._daten.wol?.geraete || []).filter((g) => g.hinweis !== 'standby');
+    const form = plan
+      ? { id: plan.id, geraet: plan.geraet, zeit: plan.zeit, tage: [...plan.tage], ohne_feiertage: plan.ohne_feiertage, nachsenden: plan.nachsenden, warnen: plan.warnen, an: plan.an }
+      : { geraet: geraet || geraete[0]?.id || '', zeit: '07:00', tage: [0, 1, 2, 3, 4], ohne_feiertage: false, nachsenden: true, warnen: true, an: true };
+    this._blatt = { art: 'wolplan', form, fehler: '', frage: false, laeuft: false };
+  }
+
+  wolPlanSetze(werte) {
+    const b = this._blatt;
+    if (b?.art === 'wolplan') this._blatt = { ...b, form: { ...b.form, ...werte }, fehler: '' };
+  }
+
+  async wolPlanSpeichern() {
+    const b = this._blatt;
+    if (b?.art !== 'wolplan' || !this.istAdmin) return;
+    this._blatt = { ...b, laeuft: true };
+    try {
+      await this.ws('wol/plan', { plan: b.form });
+      this._blatt = null;
+      this.toast(t('Zeitplan gespeichert'));
+      await this.laden();
+    } catch (err) {
+      if (this._blatt?.art === 'wolplan') this._blatt = { ...this._blatt, laeuft: false, fehler: (err && err.message) || String(err) };
+    }
+  }
+
+  async wolPlanLoeschen() {
+    const b = this._blatt;
+    if (b?.art !== 'wolplan' || !b.form.id) return;
+    if (!b.frage) { this._blatt = { ...b, frage: true }; return; }
+    this._blatt = null;
+    await this._wol('wol/plan', { loeschen: b.form.id }, () => t('Zeitplan gelöscht'));
+  }
+
+  async wolPlanAn(plan, an) {
+    const { id, geraet, zeit, tage, ohne_feiertage, nachsenden, warnen } = plan;
+    await this._wol('wol/plan', { plan: { id, geraet, zeit, tage, ohne_feiertage, nachsenden, warnen, an } });
+  }
+
+  /** Fenster „Wake on LAN hinzufügen“ (3.9): Kandidaten aus der Geräteliste holen. */
+  async wolHinzu() {
+    if (!this.istAdmin) return;
+    const blatt = { art: 'wol', schritt: 1, kandidaten: null, wahl: null, suche: '', system: 'windows', haken: {}, ping: true, auto: true, fehler: '', laeuft: false };
+    this._blatt = blatt;
+    try {
+      const k = await this.ws('wol/kandidaten');
+      if (this._blatt === blatt) this._blatt = { ...blatt, kandidaten: k, wahl: k.gut[0]?.id || null, haken: { ...(k.gut[0]?.haken || {}) } };
+    } catch (err) {
+      if (this._blatt === blatt) this._blatt = { ...blatt, kandidaten: { gut: [], weitere: [], ausgeblendet: 0 }, fehler: (err && err.message) || String(err) };
+    }
+  }
+
+  wolSetze(werte) {
+    const b = this._blatt;
+    if (b?.art !== 'wol') return;
+    const neu = { ...b, ...werte };
+    if (werte.wahl && werte.wahl !== b.wahl) {
+      const x = [...(b.kandidaten?.gut || []), ...(b.kandidaten?.weitere || [])].find((y) => y.id === werte.wahl);
+      neu.haken = { ...(x?.haken || {}) };
+    }
+    this._blatt = neu;
+  }
+
+  async wolHaken(k, v) {
+    const b = this._blatt;
+    if (b?.art !== 'wol' || !b.wahl) return;
+    const haken = { ...b.haken, [k]: v };
+    this._blatt = { ...b, haken };
+    try {
+      await this.ws('wol/haken', { geraet: b.wahl, haken });
+    } catch (err) {
+      if (this._blatt?.art === 'wol') this._blatt = { ...this._blatt, fehler: (err && err.message) || String(err) };
+    }
+  }
+
+  async wolPruefen(was) {
+    const b = this._blatt;
+    if (b?.art !== 'wol' || !b.wahl) return;
+    try {
+      await this.ws('wol/pruefen', { geraet: b.wahl, was, auto: b.auto });
+      if (this._blatt?.art === 'wol') this._blatt = { ...this._blatt, fehler: '' };
+      await this.laden();
+    } catch (err) {
+      if (this._blatt?.art === 'wol') this._blatt = { ...this._blatt, fehler: (err && err.message) || String(err) };
+    }
+  }
+
+  async wolHinzufuegen() {
+    const b = this._blatt;
+    if (b?.art !== 'wol' || !b.wahl) return;
+    this._blatt = { ...b, laeuft: true };
+    try {
+      await this.ws('wol/hinzufuegen', { geraet: b.wahl, ping: b.ping });
+      this._blatt = null;
+      this.toast(t('Wake on LAN eingerichtet'));
+      setTimeout(() => this.laden(), 2000); // Home Assistant legt Knopf und Gerät gleich danach an
+    } catch (err) {
+      if (this._blatt?.art === 'wol') this._blatt = { ...this._blatt, laeuft: false, fehler: (err && err.message) || String(err) };
+    }
   }
 
   // ── Wächter (18.11.2026) ──
@@ -1141,7 +1284,7 @@ export class HeimnetzPanel extends LitElement {
   _blattInhalt() {
     const b = this._blatt;
     if (!b) return nothing;
-    const art = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt }[b.art];
+    const art = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt }[b.art];
     return art ? art(this) : geraetBlatt(this, b);
   }
 
@@ -1170,7 +1313,7 @@ export class HeimnetzPanel extends LitElement {
             <div class="leise" style="text-align:center;padding:8px">Heimnetz ${VERSION}</div>
           </div></div>`}
           <div class="schleier ${this._blatt ? 'an' : ''}" @click=${() => this.schliessen()}></div>
-          <div class="sheet glas-panel ${this._blatt ? 'an' : ''} ${['einstellungen', 'waechter'].includes(this._blatt?.art) ? 'breit' : ''}" role="dialog" aria-modal="true"
+          <div class="sheet glas-panel ${this._blatt ? 'an' : ''} ${['einstellungen', 'waechter', 'wol', 'wolplan'].includes(this._blatt?.art) ? 'breit' : ''}" role="dialog" aria-modal="true"
             aria-labelledby="blatt-titel" tabindex="-1" ?inert=${!this._blatt} aria-hidden=${this._blatt ? 'false' : 'true'}>${this._blatt && !['melden', 'github'].includes(this._blatt.art) ? meldenKnopf(this, true) : nothing}${this._blattInhalt()}</div>
           ${this._blatt ? nothing : meldenKnopf(this)}
           <div class="toast glas-panel ${this._toast ? 'an' : ''}" role="status">${this._toast}</div>

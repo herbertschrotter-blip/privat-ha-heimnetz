@@ -7,7 +7,8 @@ WU-0006: Eine neue Installation (nichts gespeichert, nichts übernommen) startet
 
 WU-0010: eigene Arten (`eigene_arten`) und Warnungen (`warnungen`) liegen als weitere Schlüssel im selben Speicher –
 ohne neue Version, damit der Rückweg (`ausliefern.py --zurueck`) weiter lädt (die ältere Fassung kennt die Schlüssel
-nicht und lässt Zuordnungen zu eigenen Arten beim Laden fallen). Ebenso die Wächter (`waechter`, 18.11.2026)."""
+nicht und lässt Zuordnungen zu eigenen Arten beim Laden fallen). Ebenso die Wächter (`waechter`, 18.11.2026) und Wake
+on LAN (`wol`: Zeitpläne und Haken je Gerät, 11.12.2026)."""
 
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ from .logik import einstellungen as es
 from .logik import messplan as mp
 from .logik import waechter as wa
 from .logik import warnungen as wn
+from .logik import wol
 
 LOGGER = logging.getLogger(__package__)
 VERSION = 1
@@ -59,6 +61,10 @@ class Einstellungsdienst:
         self.warnungen = wn.Warneinstellungen()  # WU-0010
         self.letzte_serie: dict[str, Any] | None = None  # WU-0001: Ergebnis der letzten Serie
         self.waechter: list[wa.Waechter] = []  # Wächter (18.11.2026)
+        self.wol_plaene: list[wol.Plan] = []  # Wake on LAN (11.12.2026)
+        self.wol_haken: dict[
+            str, dict[str, bool]
+        ] = {}  # Hardware-Adresse → was am Gerät eingestellt ist (3.9)
         self._sperre = asyncio.Lock()
 
     async def async_laden(self) -> None:
@@ -76,6 +82,9 @@ class Einstellungsdienst:
                 "Heimnetz: %d gespeicherte Wächter ungültig, fallen weg",
                 len(roh) - len(self.waechter),
             )
+        w = gespeichert.get("wol") or {}
+        self.wol_plaene = wol.plaene_laden(w.get("plaene"))
+        self.wol_haken = wol.haken_laden(w.get("haken"))
         self.eigene = ar.eigene_aus(gespeichert.get("eigene_arten"))
         self.arten = {
             str(k): str(v)
@@ -202,6 +211,20 @@ class Einstellungsdienst:
         await self._speichern(waechter=waechter)
         self.waechter = waechter
 
+    # ── Wake on LAN ──
+    @_gesperrt
+    async def async_wol_setzen(
+        self,
+        plaene: list[wol.Plan] | None = None,
+        haken: dict[str, dict[str, bool]] | None = None,
+    ) -> None:
+        """Zeitpläne und/oder Haken speichern (geprüft vom Aufrufer über logik.wol)."""
+        await self._speichern(wol_plaene=plaene, wol_haken=haken)
+        if plaene is not None:
+            self.wol_plaene = plaene
+        if haken is not None:
+            self.wol_haken = haken
+
     @_gesperrt
     async def async_serie_merken(self, ergebnis: dict[str, Any]) -> None:
         await self._speichern(letzte_serie=ergebnis)
@@ -216,6 +239,8 @@ class Einstellungsdienst:
         eigene: dict[str, ar.EigeneArt] | None = None,
         warnungen: wn.Warneinstellungen | None = None,
         waechter: list[wa.Waechter] | None = None,
+        wol_plaene: list[wol.Plan] | None = None,
+        wol_haken: dict[str, dict[str, bool]] | None = None,
     ) -> None:
         """Alles zusammen speichern; im Speicher übernimmt der Aufrufer erst danach (Speicher == gespeichert)."""
         await self._store.async_save(
@@ -231,6 +256,13 @@ class Einstellungsdienst:
                 "waechter": [
                     w.als_dict() for w in (self.waechter if waechter is None else waechter)
                 ],
+                "wol": {
+                    "plaene": [
+                        p.als_dict()
+                        for p in (self.wol_plaene if wol_plaene is None else wol_plaene)
+                    ],
+                    "haken": self.wol_haken if wol_haken is None else wol_haken,
+                },
             }
         )
 

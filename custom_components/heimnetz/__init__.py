@@ -47,6 +47,7 @@ from .tickets import registrieren as tickets_registrieren
 from .waechter import Waechterdienst
 from .warnungen import Warndienst
 from .websocket import registrieren
+from .wol import Woldienst
 
 LOGGER = logging.getLogger(__package__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -71,6 +72,7 @@ class Laufzeit:
     ausfall: Ausfalldienst | None = (
         None  # Ausfälle des Pi (18.11.2026), gesetzt gleich nach dem Anlegen
     )
+    wol: Woldienst | None = None  # Wake on LAN (11.12.2026), gesetzt gleich nach dem Anlegen
 
     def diagnose(self) -> dict[str, Any]:
         """Zahlen statt Inhalte: keine Gerätenamen, Hardware-Adressen oder Meldungstexte."""
@@ -100,6 +102,7 @@ class Laufzeit:
             # WU-0010: nur Zahlen und Schalter – keine Gerätenamen, keine Namen eigener Arten, kein Dienstname
             "warnungen": self.warnungen.diagnose() if self.warnungen else None,
             "waechter": self.waechter.diagnose() if self.waechter else None,  # nur Zahlen
+            "wol": self.wol.diagnose() if self.wol else None,  # nur Zahlen
         }
 
 
@@ -198,6 +201,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EintragMitLaufzeit) -> b
         abruf.mitschreiben = lz.diagnoselog.abruf
         lz.waechter = Waechterdienst(hass, lz)
         lz.ausfall = Ausfalldienst(hass, lz)
+        lz.wol = Woldienst(hass, lz)
+        entry.async_on_unload(lz.wol.start())  # Zeitpläne: jede volle Minute
         waechter, ausfall = lz.waechter, lz.ausfall
 
         async def nach_abruf(stand: Any) -> None:

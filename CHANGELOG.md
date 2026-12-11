@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## [0.40.0]
+
+**Wake on LAN** – neuer Reiter (Mockup 1.12 und 3.9, abgenommen am 11.12.2026):
+
+- Geräte aus der Integration „Wake on LAN“ von Home Assistant als Liste „im Netz“ / „aus“: Adresse und Anschluss, Ping,
+  die letzten 24 Stunden, Zeitplan; Antippen zeigt Details (Ping, FRITZ!Box, gekürzte Hardware-Adresse, Ereignisse,
+  Hinweise bei WLAN und Laptops).
+- **Einschalten** (nur Admins) drückt den Knopf der Integration; Heimnetz wartet bis zu 5 Minuten auf ein
+  Lebenszeichen (Ping oder TCP, alle 5 s) und schreibt das Ergebnis ins Journal. Läuft das Gerät schon, wird nicht
+  gesendet. Ausschalten kann Heimnetz nicht.
+- **Zeitpläne:** Uhrzeit und Wochentage, auf Wunsch nicht an österreichischen Feiertagen; kommt das Gerät nicht ins
+  Netz, einmal neu senden und über das Ziel der Warnungen melden (`heimnetz_warnung`, `art: wol`).
+- **Hinzufügen und prüfen:** Gerät aus der Geräteliste der Box wählen (Vorschläge nach Art und Anschluss), Einstellungen
+  am Gerät abhaken (BIOS, Netzwerkkarte, Windows-Schnellstart, Linux, NAS, Fernseher), Test mit eigenem Magic Packet ins
+  Heimnetz; bei Erfolg legt Heimnetz „Wake on LAN“ und auf Wunsch „Ping“ in Home Assistant an. Schlägt der Test fehl,
+  nennt die Seite die offenen Punkte als erste Ursache.
+- Reiterleiste mit acht Reitern (Symbol ⏻); neue WebSocket-Befehle `wol`, `wol/kandidaten`, `wol/einschalten`,
+  `wol/plan`, `wol/haken`, `wol/pruefen`, `wol/hinzufuegen`; Einstellungsspeicher mit Schlüssel `wol`.
+
 ## [0.39.1]
 
 - Repo umbenannt in `herbertschrotter-blip/privat-ha-heimnetz`: Melden-Knopf („öffentlich auf GitHub“), Manifest

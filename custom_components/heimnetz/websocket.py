@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api import messages
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from . import ansichten, einrichtung, modem
@@ -875,6 +876,158 @@ async def _waechter_blinken(
     await _waechter_tun(hass, connection, msg, tun)
 
 
+# ── Wake on LAN (11.12.2026) ──
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/wol"})
+@websocket_api.async_response
+async def _wol(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (lz := _laufzeit(hass, connection, msg)) and lz.wol is not None:
+        connection.send_result(msg["id"], await lz.wol.ansicht(ansichten.sprache(hass)))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/wol/kandidaten"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_kandidaten(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """3.9: Geräte der Box ohne Wake on LAN, nach Eignung."""
+    if (lz := _laufzeit(hass, connection, msg)) and lz.wol is not None:
+        connection.send_result(msg["id"], await lz.wol.kandidaten(ansichten.sprache(hass)))
+
+
+async def _wol_tun(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], tun: Any
+) -> None:
+    """Gemeinsamer Rahmen der ändernden Wake-on-LAN-Befehle: Fehler verständlich zurück."""
+    if not ((lz := _laufzeit(hass, connection, msg)) and lz.wol is not None):
+        return
+    s = ansichten.sprache(hass)
+    try:
+        ergebnis = await tun(lz.wol)
+    except Ungueltig as err:
+        connection.send_error(msg["id"], "ungueltig", err.text(s))
+        return
+    except KeyError:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, t("Dieses Gerät gibt es nicht (mehr)", s)
+        )
+        return
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "home_assistant", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True, **(ergebnis or {})})
+
+
+GERAET_ID = vol.All(str, vol.Length(min=1, max=32))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/wol/einschalten", vol.Required("geraet"): GERAET_ID}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_einschalten(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Knopf der Integration „Wake on LAN“ drücken (nur Admins; nur einschalten)."""
+    wer = connection.user.name if connection.user else ""
+
+    async def tun(d: Any) -> dict[str, Any]:
+        return {"ergebnis": await d.einschalten(d.mac_von(msg["geraet"]), wer=wer or "")}
+
+    await _wol_tun(hass, connection, msg, tun)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wol/plan",
+        vol.Optional("plan"): dict,
+        vol.Optional("loeschen"): vol.All(str, vol.Length(max=16)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_plan(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Zeitplan speichern (`plan` mit `geraet`, ohne `id` = neu) oder löschen (`loeschen` = id)."""
+
+    async def tun(d: Any) -> dict[str, Any]:
+        if msg.get("loeschen"):
+            await d.plan_loeschen(msg["loeschen"])
+            return {}
+        roh = dict(msg.get("plan") or {})
+        roh["mac"] = d.mac_von(str(roh.pop("geraet", "")))
+        return {"id": (await d.plan_speichern(roh)).id}
+
+    await _wol_tun(hass, connection, msg, tun)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wol/haken",
+        vol.Required("geraet"): GERAET_ID,
+        vol.Required("haken"): dict,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_haken(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """3.9 „Vorbereiten“: was am Gerät eingestellt ist (Heimnetz kann es nicht sehen, der Besitzer hakt ab)."""
+
+    async def tun(d: Any) -> None:
+        await d.haken_setzen(d.mac_von(msg["geraet"]), msg["haken"])
+
+    await _wol_tun(hass, connection, msg, tun)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wol/pruefen",
+        vol.Required("geraet"): GERAET_ID,
+        vol.Required("was"): vol.In(("start", "senden", "abbrechen")),
+        vol.Optional("auto", default=True): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_pruefen(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """3.9 „Prüfen“: warten, bis das Gerät aus ist, Magic Packet ins eigene Heimnetz, auf ein Lebenszeichen warten."""
+
+    async def tun(d: Any) -> None:
+        await d.pruefen(d.mac_von(msg["geraet"]), msg["was"], msg["auto"])
+
+    await _wol_tun(hass, connection, msg, tun)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wol/hinzufuegen",
+        vol.Required("geraet"): GERAET_ID,
+        vol.Optional("ping", default=True): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _wol_hinzufuegen(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """3.9: in Home Assistant „Wake on LAN“ (und „Ping“) anlegen – wie von Hand in den Einstellungen."""
+
+    async def tun(d: Any) -> None:
+        await d.hinzufuegen(d.mac_von(msg["geraet"]), msg["ping"])
+
+    await _wol_tun(hass, connection, msg, tun)
+
+
 BEFEHLE = (
     _uebersicht,
     _speedtest,
@@ -916,6 +1069,13 @@ BEFEHLE = (
     _waechter_speichern,
     _waechter_aendern,
     _waechter_blinken,
+    _wol,
+    _wol_kandidaten,
+    _wol_einschalten,
+    _wol_plan,
+    _wol_haken,
+    _wol_pruefen,
+    _wol_hinzufuegen,
 )
 
 
