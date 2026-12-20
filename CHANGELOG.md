@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.41.0]
+
+**UniFi, Etappe 1** – Heimnetz erkennt seinen Router selbst (Mockup 1.1 Version 0.5, abgenommen am 20.12.2026):
+
+- Neben der FRITZ!Box liest Heimnetz jetzt auch ein **UniFi-Gateway** – über die HA-Integration „UniFi Network“, nur
+  lesend und ohne eigenes Kennwort (das Konto darf „View Only“ sein).
+- **Zeigen, was da ist:** nur UniFi → Übersicht mit der Leitung Pi → Gateway → WAN → Internet (Link, Latenz, Hinweis
+  auf WAN 2, Reserve-WAN in Amber), Reiter ohne FRITZ!Box-Teile, Kachel Wake on LAN statt Wächter; FRITZ!Box und UniFi
+  zusammen → UniFi-Leitung, die FRITZ!Box als eine Zeile darunter, ein Punktfeld mit Herkunft; nur FRITZ!Box → wie
+  bisher. Neben UniFi zählt eine FRITZ!Box, solange sie in den letzten 24 Stunden geantwortet hat – eine abgebaute Box
+  meldet dann kein „box_fehlt“ mehr.
+- Geräte, Internet und Verbrauch lesen in dieser Etappe noch nur die FRITZ!Box; ohne sie fehlen die Reiter, bis die
+  nächsten Etappen sie mit UniFi füllen.
+- Neben UniFi gelten Befunde, die nur eine FRITZ!Box als einzigen Router kennen (zweiter DHCP-Server, Gateway des Pi
+  gewechselt), nicht mehr; DHCP-Prüfungen und Lücken der Box-Abfrage zeigt die Übersicht nur mit FRITZ!Box. Die
+  Warnung „Internet weg“ nimmt ohne FRITZ!Box das UniFi-Gateway als Router.
+- Übersicht: die Linie der Leitung liegt jetzt genau in der Mitte der Kreise.
+
 ## [0.40.1]
 
 - Reiter Wake on LAN: Symbol 💤 statt ⏻ in der Reiterleiste (am Handy besser erkennbar).

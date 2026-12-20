@@ -41,6 +41,9 @@ async def test_uebersicht(hass, geladen, hass_ws_client):
         "bekannt": 5,
         "neu": 0,
         "wackelt": 0,
+        "aus": False,
+        "herkunft": [],  # nur FRITZ!Box: keine Herkunft je Router
+        "punkte": [{"z": "an", "fb": False}] * 5,
     }  # erster Abruf: „Erfassung gestartet“
     assert [p["name"] for p in d["pruefungen"]][:3] == [
         "Pi → FRITZ!Box",

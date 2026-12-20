@@ -143,6 +143,16 @@ sources:
       on_unavailable: ignore
       recovery: re_evaluate
 
+  # UniFi (20.12.2026, Etappe 1): liest, was die Integration „UniFi Network“ von der Anlage hält (runtime_data.api:
+  # Geräte, Clients) – keine eigene Verbindung, keine Befehle. Fehlt sie, zeigt Heimnetz nur die FRITZ!Box.
+  - key: unifi
+    owner: unifi
+    interface: config_entry
+    outage:
+      critical_for: []
+      on_unavailable: ignore
+      recovery: re_evaluate
+
   # Ausfälle des Pi verstehen: Speicher von Home Assistant, Supervisor und Add-ons (alle 5 min), Systemprotokoll des
   # vorigen Starts (nur nach einem Ausfall) – lesend über die Supervisor-API; ohne HA OS fehlen diese Werte.
   - key: supervisor

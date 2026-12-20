@@ -2218,3 +2218,90 @@ test('Wake on LAN: ohne Admin kein Einschalten, kein Zeitplan, kein Hinzufügen'
   const w = el.shadowRoot;
   assert.ok(!knopfMit(w, 'Einschalten') && !knopfMit(w, 'Zeitplan') && !knopfMit(w, 'hinzufügen'));
 });
+
+// ── UniFi Etappe 1 (1.1 Version 0.5): Reiter und Leitung nach dem gefundenen Router ──
+const UNIFI_LEITUNG = {
+  knoten: [
+    { teil: 'pi', zustand: 'gut', name: 'Pi', text: 'Home Assistant' },
+    { teil: 'gateway', zustand: 'gut', symbol: '🔷', name: 'Cloud Gateway Fiber', text: '3 UniFi-Geräte' },
+    { teil: 'zugang', zustand: 'warn', symbol: '🔌', name: 'WAN 2', text: '100 Mbit/s · 38 ms\nWAN 1: kein Link' },
+    { teil: 'internet', zustand: 'gut', name: 'Internet', text: 'erreichbar' },
+  ],
+  draehte: ['', '', ''],
+  hinweis: 'WAN 1: kein Link – UniFi ist auf WAN 2 umgeschaltet.',
+};
+
+test('UniFi allein: nur die Reiter der Integration, Gateway-Leitung mit Reserve, Kachel Wake on LAN statt Wächter', async () => {
+  const hass = machHass();
+  const u = {
+    ...DATEN.uebersicht, quellen: ['unifi'], reiter: ['uebersicht', 'speedtest', 'protokoll', 'wol'], box_erreichbar: false,
+    leitung: UNIFI_LEITUNG, fritz_kurz: null, waechter: null, wol: { wort: '1 Gerät', text: 'Server · aus', n: 1 },
+    geraete: { online: 39, bekannt: 41, neu: 0, wackelt: 0, aus: false, herkunft: [] },
+  };
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/uebersicht' ? u : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  const knoepfe = [...el.shadowRoot.querySelectorAll('.glas-nav button')].map((b) => b.title);
+  assert.deepEqual(knoepfe, ['Übersicht', 'Speedtest', 'Protokoll', 'Wake on LAN']);
+  assert.ok(!el.shadowRoot.querySelector('.glas-nav').classList.contains('sieben'));
+  const l = el.shadowRoot.querySelector('.lb-leitung').textContent;
+  assert.match(l, /Cloud Gateway Fiber/);
+  assert.match(l, /WAN 1: kein Link – UniFi ist auf WAN 2 umgeschaltet\./);
+  assert.ok(el.shadowRoot.querySelector('.lb-innen .lb-draht'), 'Linie an der Knotenreihe');
+  assert.match(el.shadowRoot.querySelector('.lb-mini').textContent, /Wake on LAN.*1 Gerät.*Server · aus/s);
+  assert.ok(!/Wächter/.test(el.shadowRoot.querySelector('.lb-mini').textContent));
+  // ohne Reiter „Geräte“: Punktfeld ist kein Knopf, keine Netzkarte
+  assert.ok(!el.shadowRoot.querySelector('.lb-punktfeld[role="button"]'));
+  assert.ok(!/Netzkarte/.test(el.shadowRoot.querySelector('.lb-punktfeld').textContent));
+  assert.match(el.shadowRoot.querySelector('.lb-punktfeld').textContent, /39/);
+  // Tipp auf das Gateway führt nirgendwohin (es gibt keinen Reiter Geräte)
+  el.shadowRoot.querySelectorAll('.lb-knoten')[1].click();
+  await warten(10);
+  assert.equal(el._reiter, 'uebersicht');
+  const [heute, wol] = el.shadowRoot.querySelectorAll('.lb-mini button');
+  heute.click(); // Verbrauch gibt es ohne FRITZ!Box noch nicht
+  await warten(10);
+  assert.equal(el._reiter, 'uebersicht');
+  wol.click();
+  await warten(10);
+  assert.equal(el._reiter, 'wol');
+  // Kopf der anderen Reiter: ohne FRITZ!Box kein „Die Box antwortet nicht“, dafür das Gateway
+  const kopf = el.shadowRoot.querySelector('.glas-kopf').textContent;
+  assert.ok(!/Box antwortet nicht/.test(kopf), kopf);
+  assert.match(kopf, /Cloud Gateway Fiber/);
+});
+
+test('FRITZ!Box + UniFi: FRITZ!Box als eine Zeile, Punktfeld mit Herkunft', async () => {
+  const hass = machHass();
+  const u = {
+    ...DATEN.uebersicht, quellen: ['fritz', 'unifi'],
+    leitung: { ...UNIFI_LEITUNG, hinweis: '' },
+    fritz_kurz: { name: 'FRITZ!Box 6860 5G', zustand: 'gut', text: '5G-NSA −94 dBm · Internet erreichbar · 9 / 14 Geräte', balken: 3 },
+    geraete: { online: 48, bekannt: 55, neu: 0, wackelt: 0, aus: false, herkunft: [
+      { name: 'UniFi', online: 39, bekannt: 41, fb: false }, { name: 'FRITZ!Box', online: 9, bekannt: 14, fb: true }],
+      punkte: [...Array(41)].map((_, i) => ({ z: i < 39 ? 'an' : '', fb: false })).concat([...Array(14)].map((_, i) => ({ z: i < 9 ? 'an' : '', fb: true }))) },
+  };
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/uebersicht' ? u : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  assert.equal(el.shadowRoot.querySelectorAll('.glas-nav button').length, 8);
+  assert.match(el.shadowRoot.querySelector('.lb-kurz').textContent, /FRITZ!Box 6860 5G.*9 \/ 14 Geräte/s);
+  assert.match(el.shadowRoot.querySelector('.lb-herkunft').textContent, /UniFi: 39 \/ 41.*FRITZ!Box: 9 \/ 14/s);
+  assert.equal(el.shadowRoot.querySelectorAll('.lb-pf-punkte i.fb').length, 14);
+  // Punkte je Router von der Integration: 2 UniFi-Geräte aus, 5 FRITZ!Box-Geräte aus
+  const alle = [...el.shadowRoot.querySelectorAll('.lb-pf-punkte i')];
+  assert.deepEqual([alle[39].className.trim(), alle[41].className.trim(), alle[50].className.trim()], ['', 'an fb', 'fb']);
+});
+
+test('Reiter verschwindet: der gewählte springt auf die Übersicht', async () => {
+  const hass = machHass();
+  let nur = false;
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/uebersicht'
+    ? { ...DATEN.uebersicht, ...(nur ? { reiter: ['uebersicht', 'speedtest', 'protokoll'] } : {}) }
+    : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  await reiter(el, 'Wächter');
+  assert.equal(el._reiter, 'waechter');
+  nur = true;
+  await el.laden();
+  await warten(10);
+  assert.equal(el._reiter, 'uebersicht');
+});

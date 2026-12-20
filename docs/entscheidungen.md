@@ -693,6 +693,23 @@ nachgetragen.
   Laufende Weckvorgänge und das Prüfen nur im Speicher. Die Kopfzeile bleibt in allen Reitern gleich (0.39.0) – die
   Zusammenfassung „x von y an“ steht im Kopf der Liste statt im großen Kopf des Mockups.
 
+## UniFi neben der FRITZ!Box (Herbert, 20.12.2026)
+
+- Herbert ist ins Haus umgezogen (UniFi Cloud Gateway Fiber). Die FRITZ!Box bleibt eine vollwertige Quelle; UniFi kommt
+  **zusätzlich**. Heimnetz erkennt selbst, was da ist, und zeigt nur das: nur UniFi → keine FRITZ!Box-Teile (auch nicht
+  ausgegraut), beide → **alles zusammen** (eine Übersicht, ein Punktfeld mit Herkunft; kein Umschalter je Standort).
+- **Zugang:** Heimnetz liest, was die HA-Integration „UniFi Network“ ohnehin von der Anlage hält
+  (`runtime_data.api`: Geräte, Clients) – keine eigene Verbindung, kein Kennwort, keine Befehle an UniFi. Fehlt das
+  (andere HA-Version), ist UniFi für Heimnetz nicht da. Das UniFi-Konto bleibt „View Only“.
+- **FRITZ!Box neben UniFi** zählt, solange sie in den letzten 24 h geantwortet hat; allein zählt sie immer (dann
+  „FRITZ!Box nicht erreichbar“ wie bisher).
+- **Speedtest bleibt bei Ookla** (Messplan); den eingebauten UniFi-Speedtest nutzt Heimnetz nicht (UniFi erlaubt ihn
+  nur einmal täglich, Starten bräuchte Admin-Rechte).
+- In Etappen, je mit Mockup: 1 Erkennung und Übersicht (0.41.0) · 2 Geräte und Internet · 3 Topologie mit VLANs und
+  Abgleich mit dem IP-Plan (aus Herberts Excel, nur im HA-Speicher, nie im Repo, ohne Kennwörter) · 4 Verbrauch gesamt,
+  je Gerät, je VLAN und je App (Datenverkehrserkennung in UniFi) · 5 Protokoll aus UniFi-Ereignissen und Befunde ·
+  6 Wake on LAN über VLANs, Wächter für UniFi (offen).
+
 ## Offene Entscheidungen
 
 - Keine.

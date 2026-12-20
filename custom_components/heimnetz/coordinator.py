@@ -23,6 +23,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from . import pi
+from . import unifi as unifi_ha
 from .box import AnmeldungAbgelehnt, Box, BoxDaten, BoxInfo, Zugang
 from .const import (
     CONF_MODEM_KENNWORT,
@@ -34,11 +35,13 @@ from .const import (
 from .const import sprache_system as sprache_von
 from .einstellungen import Einstellungsdienst
 from .logik import auswertung as aw
+from .logik import befunde as bf
 from .logik import messplan as mp
 from .logik import messung as ms
 from .logik import sammeln as sm
 from .logik import serie as sr
 from .logik import sprache as sp
+from .logik import unifi as uf
 from .logik import vorgeschaltet as ve
 from .logik import zugang as zg
 from .logik.ereignis import Ereignis
@@ -135,6 +138,10 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
             None  # Grund des letzten Auslösens („von Hand“ oder der des Messplans)
         )
         self.box_info: BoxInfo | None = None  # Modell/Firmware/Laufzeit, langsam gelesen (WU-0005)
+        # UniFi Etappe 1 (20.12.2026): zuletzt gelesener UniFi-Stand, letzte Antwort der Box, ob die Box „da“ ist
+        self.unifi: uf.Stand | None = None
+        self.box_erreicht: float | None = None
+        self.fritz_da = True
         self.zugang_neu = False  # WU-0009: „Erneut suchen“ – Zugang im nächsten Abruf mitlesen
         self._zugang_gesucht = -ZUGANG_SUCHEN_S
         # WU-0005: Momentaufnahme zu einer neuen Messung (gesetzt in __init__, braucht die Laufzeit)
@@ -191,6 +198,7 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
         self._offen()
 
         modem = self._modem(daten.zugang, router, jetzt, sprache)
+        self.unifi = unifi_ha.lesen(self.hass)
         roh = sm.Rohdaten(
             jetzt=jetzt,
             pi=verbindung,
@@ -216,8 +224,10 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
             faser=daten.faser,
             modem=modem,
             sprache=sprache,
+            weitere_router=self.unifi is not None,
         )
         stand = sm.auswerten(g, roh)
+        stand = self._router(stand, jetzt)
         zusatz = await self._warnen(stand)
         self._offen()
         await self._speichern(stand, zusatz)
@@ -236,6 +246,21 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
         if stand.fehler:
             LOGGER.debug("Abruf mit Lücken: %s", "; ".join(stand.fehler))
         return stand
+
+    def _router(self, stand: sm.Stand, jetzt: float) -> sm.Stand:
+        """Entscheiden, ob die FRITZ!Box neben UniFi (vorher gelesen) noch zählt. Neben UniFi wäre „box_fehlt“ für eine abgebaute
+        Box falsch: dann zählen nur die Befunde (die der Box fehlen ohne Antwort ohnehin)."""
+        if stand.box_erreichbar:
+            self.box_erreicht = jetzt
+        self.fritz_da = uf.fritz_da(True, self.box_erreicht, self.unifi is not None, jetzt)
+        if not self.fritz_da and not stand.box_erreichbar:
+            return replace(stand, gesamt=bf.gesamtstand(list(stand.befunde), True))
+        return stand
+
+    @property
+    def quellen(self) -> list[str]:
+        """Welche Router Heimnetz gerade zeigt (fritz, unifi)."""
+        return uf.quellen(self.fritz_da, self.unifi is not None)
 
     @property
     def letzte_ausloesung(self) -> float | None:

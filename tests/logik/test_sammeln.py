@@ -309,3 +309,23 @@ def test_dsl_lesefehler_und_verbunden_seit():
     assert s.ersatz_aktiv and s.dsl.status == "NoSignal"
     s = sm.auswerten(g, roh(spaet + 1200, zugang=m, dsl=replace(leitung, t=spaet + 1200)))
     assert "dsl_sync" in {e.art for e in s.ereignisse} and s.dsl_seit == spaet + 1200
+
+
+def test_neben_unifi_keine_befunde_nur_fuer_einen_router():
+    """UniFi Etappe 1: ein zweiter DHCP-Server (und ein gewechseltes Gateway des Pi) ist neben UniFi kein Befund."""
+    fremd = bf.DhcpTest(
+        True,
+        (
+            bf.Angebot("192.168.170.1", "192.168.170.50", "192.168.170.1"),
+            bf.Angebot("192.168.173.1", "192.168.173.30", "192.168.173.1"),
+        ),
+    )
+    pi = replace(PI, gw_mac="BB", gw_mac_alt="AA")
+    g = sm.Gedaechtnis()
+    allein = sm.auswerten(g, roh(dhcp=fremd, pi=pi))
+    keys = {b.key.split(":")[0] for b in allein.befunde}
+    assert "dhcp_fremd" in keys
+    g = sm.Gedaechtnis()
+    beide = sm.auswerten(g, roh(dhcp=fremd, pi=pi, weitere_router=True))
+    keys = {b.key.split(":")[0] for b in beide.befunde}
+    assert not {"dhcp_fremd", "gw_mac"} & keys

@@ -165,6 +165,7 @@ Heimnetz nicht.
 | Integration **Huawei LTE**, **NETGEAR LTE** oder **Teltonika** (in Home Assistant enthalten) für das Modem davor | Heimnetz liest deren Entitäten, statt das Gerät selbst zu fragen | Huawei fragt Heimnetz selbst (mit Kennwort); NETGEAR und Teltonika nur erkennen |
 | **Shelly-Steckdose** ab Generation 2 (z. B. Plus Plug S) je Gerät, das ein Wächter neu starten soll; feste Adresse in der FRITZ!Box empfohlen | Stufe 2 des Wächters (Strom aus/ein), auch wenn Home Assistant hängt | nur der sanfte Neustart (FRITZ!Box, Modem); kein Wächter für Home Assistant |
 | Integrationen **Wake on LAN** und **Ping** (in Home Assistant enthalten; Heimnetz legt sie beim Hinzufügen auf Wunsch selbst an), Home Assistant im selben Netz wie die Geräte | Reiter Wake on LAN: einschalten, Zeitpläne, „im Netz“ per Ping | Reiter leer; ohne Ping „im Netz“ nur nach der Geräteliste der Box |
+| Integration **UniFi Network** (in Home Assistant enthalten), Konto mit „View Only“ genügt | UniFi-Gateway in der Übersicht: Leitung Pi → Gateway → WAN → Internet, Geräte im UniFi-Netz; Heimnetz liest nur, was die Integration ohnehin hält (kein eigenes Kennwort, keine Befehle an UniFi) | nur die FRITZ!Box |
 
 ## Installation
 
@@ -562,6 +563,7 @@ sign of life and writes the result to the journal. Heimnetz cannot switch device
 | Integration **Huawei LTE**, **NETGEAR LTE** or **Teltonika** (built into Home Assistant) for that modem | Heimnetz reads its entities instead of querying the device itself | Heimnetz queries Huawei itself (with password); NETGEAR and Teltonika detection only |
 | **Shelly plug** of generation 2 or newer (e.g. Plus Plug S) for each device a watchdog should restart; a fixed address in the FRITZ!Box is recommended | stage 2 of the watchdog (power cycle), even when Home Assistant hangs | soft restart only (FRITZ!Box, modem); no watchdog for Home Assistant |
 | Integrations **Wake on LAN** and **Ping** (built into Home Assistant; Heimnetz can create them when adding a device), Home Assistant on the same network as the devices | Wake on LAN tab: switch on, schedules, “online” via ping | tab empty; without ping, “online” only from the box's device list |
+| Integration **UniFi Network** (built into Home Assistant), a “View Only” account is enough | UniFi gateway in the overview: line Pi → gateway → WAN → internet, devices on the UniFi network; Heimnetz only reads what the integration already holds (no password of its own, no commands to UniFi) | FRITZ!Box only |
 
 ### Installation
 

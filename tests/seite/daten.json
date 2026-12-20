@@ -147,7 +147,31 @@
    "online": 5,
    "bekannt": 5,
    "neu": 0,
-   "wackelt": 0
+   "wackelt": 0,
+   "aus": false,
+   "herkunft": [],
+   "punkte": [
+    {
+     "z": "an",
+     "fb": false
+    },
+    {
+     "z": "an",
+     "fb": false
+    },
+    {
+     "z": "an",
+     "fb": false
+    },
+    {
+     "z": "an",
+     "fb": false
+    },
+    {
+     "z": "an",
+     "fb": false
+    }
+   ]
   },
   "empfang": {
    "rsrp_anker": -100,
@@ -196,7 +220,22 @@
     "stufe": "warnung",
     "text": "FRITZ!Box 6860 5G: Strom 30 s aus und wieder ein"
    }
-  ]
+  ],
+  "quellen": [
+   "fritz"
+  ],
+  "reiter": [
+   "uebersicht",
+   "speedtest",
+   "geraete",
+   "internet",
+   "verbrauch",
+   "protokoll",
+   "waechter",
+   "wol"
+  ],
+  "fritz_kurz": null,
+  "wol": null
  },
  "speedtest": {
   "groesse": "down",

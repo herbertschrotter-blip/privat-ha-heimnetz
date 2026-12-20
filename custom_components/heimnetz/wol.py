@@ -192,6 +192,25 @@ class Woldienst:
                     out[host] = {"on": True, "off": False}.get(s.state)
         return out
 
+    def kurz(self, sprache: str) -> dict[str, Any]:
+        """Eine Zeile für die Mini-Kachel der Übersicht (ohne FRITZ!Box steht sie statt des Wächters)."""
+        e, pings = self.eintraege(), self.pings()
+        if not e:
+            return {"wort": t("keins", sprache), "text": t("einrichten ›", sprache), "n": 0}
+        an = [x for m, x in e.items() if self.im_netz(m, pings)]
+        if len(e) == 1:
+            x = next(iter(e.values()))
+            return {
+                "wort": t("1 Gerät", sprache),
+                "text": f"{x.name} · {t('an' if an else 'aus', sprache)}",
+                "n": 1,
+            }
+        return {
+            "wort": t("{n} Geräte", sprache, n=len(e)),
+            "text": t("{an} von {n} an", sprache, an=len(an), n=len(e)),
+            "n": len(e),
+        }
+
     def _box(self, mac: str) -> gr.Geraet | None:
         return self.lz.abruf.data.geraete.get(mac) if self.lz.abruf.data else None
 

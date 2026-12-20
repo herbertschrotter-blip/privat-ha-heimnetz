@@ -396,8 +396,17 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
   background: var(--panel); border: 1px solid var(--panel-rand); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent); }
 .lb-knoten.gut { color: var(--nk-gruen); } .lb-knoten.warn { color: var(--amber); } .lb-knoten.weg { color: var(--rot); }
 .lb-knoten b { font-size: 12px; color: var(--ink); font-weight: 600; }
-.lb-knoten small { font-size: 11px; color: var(--ink2); line-height: 1.25; }
-.lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 40px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
+.lb-knoten small { font-size: 11px; color: var(--ink2); line-height: 1.25; white-space: pre-line; }
+.lb-kurz { display: flex; align-items: center; gap: 10px; padding: 9px 14px; width: 100%; text-align: left; }
+.lb-kurz .rund { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--panel); border: 1px solid var(--panel-rand); flex: none; }
+.lb-kurz .kt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.lb-kurz .kt b { font-size: 13px; }
+.lb-kurz .kt small { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-herkunft { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
+.lb-herkunft i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--nk-gruen); }
+.lb-herkunft i.fb, .lb-pf-punkte i.fb { outline: 1.5px solid var(--ink2); outline-offset: 1px; }
+.lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
+.lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }
 .lb-draht i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--nk-gruen), transparent); animation: lb-fluss 1.8s linear infinite; }
 .lb-draht i.weg { background: repeating-linear-gradient(90deg, var(--rot) 0 6px, transparent 6px 11px); }

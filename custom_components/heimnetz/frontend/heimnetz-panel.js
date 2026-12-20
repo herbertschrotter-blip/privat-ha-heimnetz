@@ -3690,8 +3690,17 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
   background: var(--panel); border: 1px solid var(--panel-rand); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent); }
 .lb-knoten.gut { color: var(--nk-gruen); } .lb-knoten.warn { color: var(--amber); } .lb-knoten.weg { color: var(--rot); }
 .lb-knoten b { font-size: 12px; color: var(--ink); font-weight: 600; }
-.lb-knoten small { font-size: 11px; color: var(--ink2); line-height: 1.25; }
-.lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 40px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
+.lb-knoten small { font-size: 11px; color: var(--ink2); line-height: 1.25; white-space: pre-line; }
+.lb-kurz { display: flex; align-items: center; gap: 10px; padding: 9px 14px; width: 100%; text-align: left; }
+.lb-kurz .rund { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--panel); border: 1px solid var(--panel-rand); flex: none; }
+.lb-kurz .kt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.lb-kurz .kt b { font-size: 13px; }
+.lb-kurz .kt small { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-herkunft { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
+.lb-herkunft i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--nk-gruen); }
+.lb-herkunft i.fb, .lb-pf-punkte i.fb { outline: 1.5px solid var(--ink2); outline-offset: 1px; }
+.lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
+.lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }
 .lb-draht i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--nk-gruen), transparent); animation: lb-fluss 1.8s linear infinite; }
 .lb-draht i.weg { background: repeating-linear-gradient(90deg, var(--rot) 0 6px, transparent 6px 11px); }
@@ -4737,6 +4746,7 @@ var EN = {
   "Die Karte zeigt den letzten bekannten Stand.": "The map shows the last known state.",
   "Maus über einen Punkt: Name, IP, Anbindung · Tippen hebt den Weg hervor · Kreise = Anbindung, weiter draußen = schwächerer Empfang · Sektor = Art": "Hover a dot: name, IP, connection · tap highlights the path · rings = connection, further out = weaker signal · sector = type",
   "Die FRITZ!Box antwortet, das Internet nicht.": "The FRITZ!Box responds, the internet does not.",
+  "Das Gateway antwortet, das Internet nicht.": "The gateway responds, the internet does not.",
   "{n} Geräte online": "{n} devices online",
   "Tippen: Geräteliste": "Tap: device list",
   "Netzkarte ›": "Network map ›",
@@ -5018,9 +5028,12 @@ function streifen(felder) {
 
 // src/ansichten/uebersicht.js
 var standZeit = (s4) => zeit(s4).replace(new RegExp(`^${t3("Heute {uhr}", { uhr: "" })}`), "");
-var ZIEL = { pi: "geraete", box: "geraete", zugang: "internet", internet: "protokoll" };
+var ZIEL = { pi: "geraete", box: "geraete", gateway: "geraete", zugang: "internet", internet: "protokoll" };
 var SYMBOL = { pi: "🍓", box: "🛜", internet: "🌐" };
+var gibt = (u3, reiter) => !Array.isArray(u3.reiter) || u3.reiter.includes(reiter);
 function gehe(p4, reiter) {
+  const u3 = p4._daten.uebersicht || {};
+  if (!gibt(u3, reiter)) return;
   if (reiter === "geraete") p4.setze("geraete", { teil: "geraete" }, false);
   p4.geh(reiter);
 }
@@ -5030,46 +5043,59 @@ function leitung(p4, u3) {
   if (!l4) return A;
   const s4 = u3.speedtest;
   const inetWeg = l4.knoten[3].zustand === "weg";
+  const unifi = l4.knoten[1].teil === "gateway";
   return b2`<div class="glas-panel lb-leitung">
-    <div class="lb-draht">${l4.draehte.map((d3) => b2`<i class=${d3}></i>`)}</div>
+    <div class="lb-innen"><div class="lb-draht">${l4.draehte.map((d3) => b2`<i class=${d3}></i>`)}</div>
     <div class="lb-reihe">${l4.knoten.map((k2) => b2`
       <button class="lb-knoten ${k2.zustand}" @click=${() => gehe(p4, ZIEL[k2.teil])}>
         <span class="rund">${k2.symbol || SYMBOL[k2.teil]}</span><b>${k2.name}</b><small>${k2.text}${k2.balken != null ? balken(k2.balken) : A}</small>
-      </button>`)}</div>
-    ${inetWeg ? b2`<div class="lb-tempo"><span class="rot-t">${t3("Die FRITZ!Box antwortet, das Internet nicht.")}</span></div>` : s4 && s4.down != null ? b2`<button class="lb-tempo" @click=${() => p4.geh("speedtest")}><span>↓ <b>${zahl(s4.down)}</b> Mbit/s</span><span>↑ <b>${zahl(s4.up)}</b></span><span><b>${zahl(s4.ping)}</b> ms</span><span class="leise">${vor(s4.t)}</span></button>` : A}
+      </button>`)}</div></div>
+    ${l4.hinweis ? b2`<div class="lb-tempo"><span class="amber">${l4.hinweis}</span></div>` : inetWeg ? b2`<div class="lb-tempo"><span class="rot-t">${unifi ? t3("Das Gateway antwortet, das Internet nicht.") : t3("Die FRITZ!Box antwortet, das Internet nicht.")}</span></div>` : s4 && s4.down != null ? b2`<button class="lb-tempo" @click=${() => p4.geh("speedtest")}><span>↓ <b>${zahl(s4.down)}</b> Mbit/s</span><span>↑ <b>${zahl(s4.up)}</b></span><span><b>${zahl(s4.ping)}</b> ms</span><span class="leise">${vor(s4.t)}</span></button>` : A}
   </div>`;
+}
+function fritzKurz(p4, u3) {
+  const f3 = u3.fritz_kurz;
+  if (!f3) return A;
+  return b2`<button class="glas-panel lb-kurz" @click=${() => gehe(p4, "internet")}>
+    <span class="rund">🛜</span>
+    <span class="kt"><b>${f3.name}</b><small>${f3.text}${f3.balken != null ? balken(f3.balken) : A}</small></span>
+    <span class="punkt ${f3.zustand === "weg" ? "rot" : f3.zustand === "gut" ? "" : "grau"}"></span><span class="leise">›</span></button>`;
 }
 function punktfeld(p4, u3) {
   const g2 = u3.geraete || {};
-  const aus = !u3.box_erreichbar;
+  const aus = g2.aus != null ? g2.aus : !u3.box_erreichbar;
+  const liste_da = gibt(u3, "geraete");
   const online = aus ? 0 : g2.online || 0;
   const neu = aus ? 0 : g2.neu || 0;
   const wackelt = aus ? 0 : g2.wackelt || 0;
-  const punkte = [];
-  for (let i7 = 0; i7 < (g2.bekannt || 0); i7++) punkte.push(i7 < online - wackelt - neu ? "an" : i7 < online - neu ? "wa" : i7 < online ? "neu" : "");
+  let punkte = [];
+  if (Array.isArray(g2.punkte) && !aus) punkte = g2.punkte.map((x2) => [x2.z, x2.fb]);
+  else for (let i7 = 0; i7 < (g2.bekannt || 0); i7++) punkte.push([i7 < online - wackelt - neu ? "an" : i7 < online - neu ? "wa" : i7 < online ? "neu" : "", false]);
   const liste2 = () => gehe(p4, "geraete");
-  return b2`<div class="glas-panel lb-punktfeld" role="button" tabindex="0" aria-label=${t3("Geräteliste öffnen")} @click=${liste2} @keydown=${taste(liste2)}>
+  const inhalt = b2`
     <div class="lb-pf-kopf"><span class="lb-pf-zahl">${aus ? "–" : online}<small> / ${t3("{n} Geräte online", { n: g2.bekannt || 0 })}</small></span>
       <span class="leise">${wackelt ? b2`<span class="amber">● ${wackelt === 1 ? t3("{n} wackelt", { n: wackelt }) : t3("{n} wackeln", { n: wackelt })}</span>` : t3("alle ruhig")}${neu ? b2` · <span class="blau">● ${t3("{n} neu", { n: neu })}</span>` : A}</span></div>
-    <div class="lb-pf-punkte">${punkte.map((c4) => b2`<i class=${c4}></i>`)}</div>
-    <div class="lb-pf-fuss"><span class="leise">${t3("Tippen: Geräteliste")}</span>
+    <div class="lb-pf-punkte">${punkte.map(([c4, fb]) => b2`<i class="${c4} ${fb ? "fb" : ""}"></i>`)}</div>
+    ${(g2.herkunft || []).length ? b2`<div class="lb-herkunft">${g2.herkunft.map((h3) => b2`<span><i class=${h3.fb ? "fb" : ""}></i>${h3.name}: ${h3.online} / ${h3.bekannt}</span>`)}</div>` : A}
+    ${liste_da ? b2`<div class="lb-pf-fuss"><span class="leise">${t3("Tippen: Geräteliste")}</span>
       <button class="chip glas-panel" @click=${(e6) => {
     e6.stopPropagation();
     p4.setze("geraete", { teil: "karte" }, false);
     p4.geh("geraete");
-  }}>🗺️ ${t3("Netzkarte ›")}</button></div>
-  </div>`;
+  }}>🗺️ ${t3("Netzkarte ›")}</button></div>` : A}`;
+  return liste_da ? b2`<div class="glas-panel lb-punktfeld" role="button" tabindex="0" aria-label=${t3("Geräteliste öffnen")} @click=${liste2} @keydown=${taste(liste2)}>${inhalt}</div>` : b2`<div class="glas-panel lb-punktfeld">${inhalt}</div>`;
 }
 function mini(p4, u3) {
   const h3 = u3.verbrauch_heute;
   const w2 = u3.waechter || {};
   return b2`<div class="lb-mini">
-    <button class="glas-k glas-panel" @click=${() => p4.geh("verbrauch")}><span class="glas-klein">${t3("Heute")}</span>
+    <button class="glas-k glas-panel" @click=${() => gehe(p4, "verbrauch")}><span class="glas-klein">${t3("Heute")}</span>
       <span class="glas-wert">${h3 ? b2`${zahl(h3.down + h3.up, 1)}<small> GB</small>` : "–"}</span>
       <span class="glas-kwk">${h3 ? `↓ ${zahl(h3.down, 1)} · ↑ ${zahl(h3.up, 1)}` : t3("keine Zählerdaten")}</span></button>
-    <button class="glas-k glas-panel" @click=${() => p4.geh("waechter")}><span class="glas-klein">🛡️ ${t3("Wächter")}</span>
+    ${u3.waechter || !u3.wol ? b2`<button class="glas-k glas-panel" @click=${() => gehe(p4, "waechter")}><span class="glas-klein">🛡️ ${t3("Wächter")}</span>
       <span class="glas-wert lb-wort"><span class="punkt ${w2.punkt === "ok" ? "" : w2.punkt || "grau"}"></span>${w2.wort || "–"}</span>
-      <span class="glas-kwk">${w2.text || ""}${w2.t ? ` ${vor(w2.t)}` : ""}</span></button>
+      <span class="glas-kwk">${w2.text || ""}${w2.t ? ` ${vor(w2.t)}` : ""}</span></button>` : b2`<button class="glas-k glas-panel" @click=${() => gehe(p4, "wol")}><span class="glas-klein">💤 ${t3("Wake on LAN")}</span>
+      <span class="glas-wert lb-wort">${u3.wol.wort}</span><span class="glas-kwk">${u3.wol.text}</span></button>`}
   </div>`;
 }
 function meldezeile(p4, u3) {
@@ -5087,7 +5113,7 @@ function uebersicht(p4, u3) {
       <span class="lb-stand">${t3("Stand {zeit}", { zeit: standZeit(u3.stand) })}
         <button class="chip glas-panel" title=${t3("Einstellungen")} @click=${() => p4.einstellungenOeffnen()}>⚙</button></span></div>
     ${(u3.fehler || []).length ? b2`<p class="fein">${t3("Abfrage unvollständig: {fehler}", { fehler: u3.fehler.join(" · ") })}</p>` : A}
-    ${leitung(p4, u3)}${punktfeld(p4, u3)}${mini(p4, u3)}${meldezeile(p4, u3)}
+    ${leitung(p4, u3)}${fritzKurz(p4, u3)}${punktfeld(p4, u3)}${mini(p4, u3)}${meldezeile(p4, u3)}
   </div>`;
 }
 function befundeBlatt(p4) {
@@ -8029,7 +8055,7 @@ function wolBlatt(p4) {
 }
 
 // src/heimnetz-panel.js
-var VERSION = true ? "0.40.1" : "entwicklung";
+var VERSION = true ? "0.41.0" : "entwicklung";
 var REITER = [
   ["uebersicht", merke("Übersicht")],
   ["speedtest", merke("Speedtest")],
@@ -8249,6 +8275,7 @@ var HeimnetzPanel = class extends i4 {
       });
       this._daten = neu;
       this._fehler = "";
+      if (!this._reiterListe.some(([k2]) => k2 === this._reiter)) this._reiter = "uebersicht";
       this._schnell(reiter);
       this._kachelSpeicher = /* @__PURE__ */ new Map();
       if (this._kachel && this._kachel.daten && reiter === "speedtest") this._kachelHolen(this._kachel.tag, this._kachel.stunde, this._kachel.fest, true);
@@ -8257,6 +8284,11 @@ var HeimnetzPanel = class extends i4 {
     } finally {
       if (nummer === this._abfrage) this._laedt = false;
     }
+  }
+  /** Reiter, die es gerade gibt: die Liste der Integration (nach Router), solange sie fehlt alle. */
+  get _reiterListe() {
+    const da = this._daten.uebersicht && this._daten.uebersicht.reiter;
+    return Array.isArray(da) ? REITER.filter(([k2]) => da.includes(k2)) : REITER;
   }
   /** Welche Daten der gewählte Reiter braucht; „Geräte“ lädt nur den gewählten Teil (Geräte oder WLAN). */
   get _datenReiter() {
@@ -9208,7 +9240,9 @@ var HeimnetzPanel = class extends i4 {
       return b2`<div class="glas-panel glas-kopf"><div class="glas-klein">Heimnetz</div>${this._fehler ? A : b2`<div class="leise">${t3("lädt …")}</div>`}</div>`;
     }
     const k2 = u3.kopf || { punkt: "grau", wort: "", chips: [] };
-    const unter = !u3.box_erreichbar ? t3("Die Box antwortet nicht · Home Assistant versucht es jede Minute") : [u3.zugang ? u3.zugang.kopf : u3.internet && u3.internet.technik, u3.internet && u3.internet.ok ? t3("Internet erreichbar") : t3("kein Internet")].filter(Boolean).join(" · ");
+    const fritz = !Array.isArray(u3.quellen) || u3.quellen.includes("fritz");
+    const gw = u3.leitung && u3.leitung.knoten && u3.leitung.knoten[1] && u3.leitung.knoten[1].teil === "gateway" ? u3.leitung.knoten[1].name : null;
+    const unter = fritz && !u3.box_erreichbar ? t3("Die Box antwortet nicht · Home Assistant versucht es jede Minute") : [gw, fritz && (u3.zugang ? u3.zugang.kopf : u3.internet && u3.internet.technik), u3.internet && u3.internet.ok ? t3("Internet erreichbar") : t3("kein Internet")].filter(Boolean).join(" · ");
     const befunde = () => {
       this.geh("uebersicht");
       this.befundeOeffnen();
@@ -9254,8 +9288,8 @@ var HeimnetzPanel = class extends i4 {
             <i class="k1"></i><i class="k2"></i><i class="k3"></i>
           </div>
           ${this.narrow ? b2`<button class="menue-knopf glas-panel" title=${t3("Menü")} @click=${() => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))}>☰</button>` : A}
-          <nav class="glas-nav glas-panel sieben" aria-label=${t3("Reiter")}>
-            ${REITER.map(([k2, name]) => b2`<button class=${k2 === this._reiter ? "on" : ""} aria-current=${k2 === this._reiter ? "page" : "false"} data-symbol=${SYMBOL4[k2]} title=${t3(name)} aria-label=${t3(name)} @click=${() => this.geh(k2)}><span class="nt">${t3(name)}</span></button>`)}
+          <nav class="glas-nav glas-panel ${this._reiterListe.length > 6 ? "sieben" : ""}" aria-label=${t3("Reiter")}>
+            ${this._reiterListe.map(([k2, name]) => b2`<button class=${k2 === this._reiter ? "on" : ""} aria-current=${k2 === this._reiter ? "page" : "false"} data-symbol=${SYMBOL4[k2]} title=${t3(name)} aria-label=${t3(name)} @click=${() => this.geh(k2)}><span class="nt">${t3(name)}</span></button>`)}
           </nav>
           ${karte4 ? netzkarte(this, this._daten.netzkarte, u3, this._fehler) : b2`<div class="scroll" @scroll=${() => this._gescrollt()}><div class="seite ${this._laedt ? "laden" : ""}">
             ${this._reiter === "uebersicht" && u3 ? A : this._kopf(u3)}

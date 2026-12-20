@@ -154,9 +154,17 @@ class Warndienst:
                 for mac, g in stand.geraete.items()
             ]
             w = self.waechter
+            # UniFi Etappe 1: ohne FRITZ!Box zählt das UniFi-Gateway als Router; Geräte-Warnungen kommen erst mit den
+            # UniFi-Geräten (Etappe 2) – bis dahin keine Liste, damit nichts Veraltetes gemeldet wird
+            abruf = self.lz.abruf
+            if abruf.fritz_da:
+                router_ok = stand.box_erreichbar
+            else:
+                router_ok = abruf.unifi is not None and abruf.unifi.verbunden
+                beobachtet = []
             ergebnis = w.schritt(
                 stand.zeit,
-                stand.box_erreichbar,
+                router_ok,
                 stand.pi.internet,
                 beobachtet,
                 e,

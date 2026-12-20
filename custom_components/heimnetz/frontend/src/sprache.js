@@ -921,6 +921,7 @@ export const EN = {
   'Die Karte zeigt den letzten bekannten Stand.': 'The map shows the last known state.',
   'Maus über einen Punkt: Name, IP, Anbindung · Tippen hebt den Weg hervor · Kreise = Anbindung, weiter draußen = schwächerer Empfang · Sektor = Art': 'Hover a dot: name, IP, connection · tap highlights the path · rings = connection, further out = weaker signal · sector = type',
   'Die FRITZ!Box antwortet, das Internet nicht.': 'The FRITZ!Box responds, the internet does not.',
+  'Das Gateway antwortet, das Internet nicht.': 'The gateway responds, the internet does not.',
   '{n} Geräte online': '{n} devices online',
   'Tippen: Geräteliste': 'Tap: device list',
   'Netzkarte ›': 'Network map ›',

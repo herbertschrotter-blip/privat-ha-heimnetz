@@ -37,6 +37,8 @@ from .logik import netzansichten as na
 from .logik import netzkarte as nk
 from .logik import ocid as lc
 from .logik import osm as lo
+from .logik import sammeln as sm
+from .logik import unifi as uf
 from .logik import verbrauch as vb
 from .logik import verlauf as vl
 from .logik import vorgeschaltet as ve
@@ -1334,23 +1336,38 @@ async def uebersicht(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
     m = s.mobil
     dhcp_ok, dhcp_text = bf.dhcp_pruefung(s.dhcp, s.lan.router, sp_)
     schwaechster = mb.schwaechster(m)
+    q = lz.abruf.quellen  # UniFi Etappe 1: welche Router da sind (fritz, unifi)
+    fritz = uf.FRITZ in q
+    uni = lz.abruf.unifi if uf.UNIFI in q else None
+    reiter = uf.reiter(q)
     pruefungen = [
-        {"name": "Pi → FRITZ!Box", "ok": s.pi.box, "wert": ""},
+        *([{"name": "Pi → FRITZ!Box", "ok": s.pi.box, "wert": ""}] if fritz else []),
         {"name": "Pi → Internet", "ok": s.pi.internet, "wert": ""},
         {"name": t("Namensauflösung (DNS)", sp_), "ok": s.pi.dns, "wert": ""},
-        {
-            "name": t("Heimnetz", sp_),
-            "ok": True if s.lan.router else None,
-            "wert": f"Box {s.lan.router} · {s.lan.maske}" if s.lan.router else "",
-        },
-        {
-            "name": t("DHCP verteilt", sp_),
-            "ok": s.lan.dhcp_an,
-            "wert": f"{s.lan.dhcp_von} – {s.lan.dhcp_bis}"
-            if s.lan.dhcp_an
-            else (t("ausgeschaltet", sp_) if s.lan.dhcp_an is False else ""),
-        },
-        {"name": t("DHCP-Test", sp_), "ok": dhcp_ok, "wert": dhcp_text},
+        *(
+            [
+                {
+                    "name": t("Heimnetz", sp_),
+                    "ok": True if s.lan.router else None,
+                    "wert": f"Box {s.lan.router} · {s.lan.maske}" if s.lan.router else "",
+                },
+                {
+                    "name": t("DHCP verteilt", sp_),
+                    "ok": s.lan.dhcp_an,
+                    "wert": f"{s.lan.dhcp_von} – {s.lan.dhcp_bis}"
+                    if s.lan.dhcp_an
+                    else (t("ausgeschaltet", sp_) if s.lan.dhcp_an is False else ""),
+                },
+            ]
+            if fritz
+            else []
+        ),
+        # DHCP-Test vergleicht mit der FRITZ!Box als einzigem Server – neben UniFi erst mit Etappe 2
+        *(
+            [{"name": t("DHCP-Test", sp_), "ok": dhcp_ok, "wert": dhcp_text}]
+            if fritz and uni is None
+            else []
+        ),
     ]
     zugang_ = zugang_jetzt(lz, sp_)
     befunde = [
@@ -1366,37 +1383,62 @@ async def uebersicht(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
         {"t": z.t, "stufe": z.ereignis.stufe, "text": ohne_mac(z.ereignis.text)} for z in wichtig
     ]
     info = lz.abruf.box_info
-    return {
-        "stand": s.zeit,
-        "gesamt": s.gesamt,
-        "box_erreichbar": s.box_erreichbar,
-        # 1.1 „Lagebild“: fertig für die Seite
-        "kopf": lb.kopf(s.box_erreichbar, s.pi.internet, [b.stufe for b in s.befunde], sp_),
-        "leitung": lb.leitung(
+    fritz_leitung = (
+        lb.leitung(
             s.box_erreichbar,
             s.pi.box,
             s.pi.internet,
             _lage_zugang(zugang_, m, s.pi.internet, sp_),
             info.modell if info else "",
             sp_,
+        )
+        if fritz
+        else None
+    )
+    # Kopf: der Router, der nicht antwortet, oder ein Zustand des UniFi-Gateways (Reserve-WAN)
+    router_ok, satz = True, None
+    if not q:
+        router_ok, satz = False, t("Kein Router gefunden", sp_)
+    elif fritz and not s.box_erreichbar:
+        router_ok = False
+    elif uni is not None and not uni.verbunden:
+        router_ok, satz = False, uf.problem(uni, sp_)
+    geraete = _lage_geraete(s, stufen, fritz, uni)
+    return {
+        "stand": s.zeit,
+        "gesamt": s.gesamt,
+        "box_erreichbar": s.box_erreichbar,
+        "quellen": q,
+        "reiter": reiter,
+        # 1.1 „Lagebild“: fertig für die Seite
+        "kopf": lb.kopf(
+            router_ok,
+            s.pi.internet,
+            [b.stufe for b in s.befunde],
+            sp_,
+            router_satz=satz,
+            hinweis=uf.problem(uni, sp_) if uni is not None and uni.verbunden else None,
         ),
+        # mit UniFi dessen Leitung; die FRITZ!Box daneben als eine Zeile (Herbert: alles zusammen, schmal)
+        "leitung": uf.leitung(uni, s.pi.internet, sp_) if uni is not None else fritz_leitung,
+        "fritz_kurz": _fritz_kurz(fritz_leitung, s, sp_)
+        if uni is not None and fritz_leitung is not None
+        else None,
         "meldung": lb.meldung(befunde, wichtig_[0] if wichtig_ else None, sp_),
         "waechter": lb.waechter(
             lz.waechter.zustaende() if lz.waechter is not None else [], jetzt, sp_
-        ),
-        "fehler": [ohne_mac(f) for f in s.fehler],
+        )
+        if "waechter" in reiter
+        else None,
+        "wol": lz.wol.kurz(sp_) if lz.wol is not None and "waechter" not in reiter else None,
+        "fehler": [ohne_mac(f) for f in s.fehler] if fritz else [],  # Lücken der Box nur mit Box
         "befunde": befunde,
         "pruefungen": pruefungen,
         "internet": {"ok": s.pi.internet, "technik": m.technik if m else None},
         "zugang": _zugang_kurz(zugang_),
-        "geraete": {
-            "online": s.online,
-            "bekannt": len(s.geraete),
-            "neu": stufen.count("neu"),
-            "wackelt": stufen.count("wackelt"),
-        },
+        "geraete": geraete,
         "empfang": None
-        if schwaechster is None or m is None or m.haupt is None
+        if not fritz or schwaechster is None or m is None or m.haupt is None
         else {
             "rsrp_anker": m.haupt.rsrp,
             "rsrp_5g": m.nr.rsrp if m.nr else None,
@@ -1406,6 +1448,79 @@ async def uebersicht(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
         "speedtest": asdict(aw.aus_messungen(messungen[-1:])[0]) if messungen else None,
         "verbrauch_heute": None if heute is None else heute["heute"],
         "wichtig": wichtig_,
+    }
+
+
+def _lage_geraete(
+    s: sm.Stand, stufen: list[str], fritz: bool, uni: uf.Stand | None
+) -> dict[str, Any]:
+    """Punktfeld: Geräte der FRITZ!Box und von UniFi zusammen; `herkunft` nur, wenn beide da sind."""
+    box = fritz and s.box_erreichbar
+    teile = []
+    if uni is not None:
+        teile.append(
+            {
+                "name": "UniFi",
+                "online": uni.clients_online,
+                "bekannt": uni.clients_bekannt,
+                "fb": False,
+            }
+        )
+    if fritz:
+        teile.append(
+            {
+                "name": "FRITZ!Box",
+                "online": s.online if box else 0,
+                "bekannt": len(s.geraete),
+                "fb": True,
+            }
+        )
+    neu = stufen.count("neu") if box else 0
+    wackelt = stufen.count("wackelt") if box else 0
+    punkte: list[
+        dict[str, Any]
+    ] = []  # je Gerät ein Punkt, je Router für sich gefüllt (die Seite zeichnet nur)
+    for x in teile:
+        n_neu, n_wa = (neu, wackelt) if x["fb"] else (0, 0)
+        on = x["online"]
+        for i in range(x["bekannt"]):
+            z = (
+                "an"
+                if i < on - n_wa - n_neu
+                else "wa"
+                if i < on - n_neu
+                else "neu"
+                if i < on
+                else ""
+            )
+            punkte.append({"z": z, "fb": x["fb"] and len(teile) > 1})
+    return {
+        "online": sum(x["online"] for x in teile),
+        "bekannt": sum(x["bekannt"] for x in teile),
+        "neu": neu,
+        "wackelt": wackelt,
+        "aus": not box and uni is None,
+        "herkunft": teile if len(teile) > 1 else [],
+        "punkte": punkte,
+    }
+
+
+def _fritz_kurz(leitung: dict[str, Any], s: sm.Stand, sp_: str) -> dict[str, Any]:
+    """Die FRITZ!Box neben UniFi in einer Zeile (1.1 Version 0.5): Zugang, Internet, Geräte."""
+    _, box, zugang, inet = leitung["knoten"]
+    teile = [
+        f"{zugang['name']} {zugang['text']}".strip() if zugang["zustand"] else "",
+        f"Internet {inet['text']}",
+        t("{an} / {n} Geräte", sp_, an=s.online if s.box_erreichbar else 0, n=len(s.geraete)),
+    ]
+    zustand = "weg" if box["zustand"] == "weg" or inet["zustand"] == "weg" else box["zustand"]
+    return {
+        "name": f"FRITZ!Box {box['text']}".strip() if box["text"] else "FRITZ!Box",
+        "zustand": zustand,
+        "text": " · ".join(x for x in teile if x)
+        if s.box_erreichbar
+        else t("antwortet nicht", sp_),
+        "balken": zugang.get("balken"),
     }
 
 

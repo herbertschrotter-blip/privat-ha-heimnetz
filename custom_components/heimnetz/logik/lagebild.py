@@ -19,12 +19,19 @@ ZUGANG_SYMBOL = {"mobilfunk": "📡", "dsl": "☎️", "glasfaser": "💡", "kab
 
 
 def kopf(
-    box: bool, internet: bool | None, befunde: Sequence[str], sprache: str = DE
+    box: bool,
+    internet: bool | None,
+    befunde: Sequence[str],
+    sprache: str = DE,
+    router_satz: str | None = None,
+    hinweis: str | None = None,
 ) -> dict[str, Any]:
     """Gesamtstand für den Kopf aller Reiter – ein Wortlaut aus einer Quelle. `befunde`: Stufen der offenen Befunde.
 
     `titel` = Satz der Übersicht („2 Störungen · 1 Hinweis“), `wort` = großes Wort im Kopf der anderen Reiter
     („Störung“), `chips` = Zahlen als Knöpfe daneben (kritisch rot, Warnung amber), `punkt` = Farbe.
+    `box` = der Router antwortet (`router_satz` sonst statt „FRITZ!Box nicht erreichbar“, z. B. „Kein Router
+    gefunden“); `hinweis` = ein Zustand des Routers ohne Befund (UniFi: „WAN 1 weg – Reserve aktiv“).
     """
     stoerungen = sum(1 for b in befunde if b == "kritisch")
     hinweise = sum(1 for b in befunde if b == "warnung")
@@ -46,11 +53,13 @@ def kopf(
             }
         )
     if not box:
-        satz = t("FRITZ!Box nicht erreichbar", sprache)
+        satz = router_satz or t("FRITZ!Box nicht erreichbar", sprache)
         return {"punkt": "grau", "titel": satz, "wort": satz, "chips": chips}
     if internet is False:
         satz = t("Kein Internet", sprache)
         return {"punkt": "rot", "titel": satz, "wort": satz, "chips": chips}
+    if hinweis and not stoerungen:
+        return {"punkt": "amber", "titel": hinweis, "wort": t("Hinweise", sprache), "chips": chips}
     if not chips:
         satz = t("Alles in Ordnung", sprache)
         return {"punkt": "", "titel": satz, "wort": satz, "chips": []}

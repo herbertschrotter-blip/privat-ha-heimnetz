@@ -25,6 +25,10 @@ from .sprache import DE, merke, t
 
 LANGSAM_S = 600  # DHCP-Test, Adressquelle je Gerät, Heimnetz: alle 10 min
 GW_STABIL_S = 86_400  # eine neue Hardware-Adresse der Box gilt erst nach 24 h als die bekannte
+NUR_EIN_ROUTER = (
+    "dhcp_fremd",
+    "gw_mac",
+)  # Befunde, die nur mit der FRITZ!Box als einzigem Router stimmen
 PI_PRUEFUNGEN = (
     ("box", merke("FRITZ!Box vom Pi aus")),
     ("internet", merke("Internet vom Pi aus")),
@@ -128,6 +132,9 @@ class Rohdaten:
     )
     fehler: tuple[str, ...] = ()
     sprache: str = DE  # Sprache der Texte (Befunde, Journal), nach Home Assistant
+    # UniFi Etappe 1: ein weiterer Router (UniFi) ist da – Befunde, die nur die FRITZ!Box als einzigen Router kennen
+    # (zweiter DHCP-Server, Gateway des Pi gewechselt), wären dann falsch
+    weitere_router: bool = False
 
 
 @dataclass(frozen=True)
@@ -313,6 +320,8 @@ def auswerten(g: Gedaechtnis, roh: Rohdaten) -> Stand:
         if box_erreichbar
         else bf.finden({}, bf.Heimnetz(), None, pi, lage, sprache)
     )
+    if roh.weitere_router:
+        liste = [b for b in liste if not b.key.startswith(NUR_EIN_ROUTER)]
     if box_erreichbar:  # ohne Gerätetabelle bleibt offen, ob alte Befunde erledigt sind
         neu, g.befunde = bf.abgleich(g.befunde, liste, sprache)
         ereignisse += neu

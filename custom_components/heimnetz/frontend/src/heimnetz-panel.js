@@ -247,6 +247,8 @@ export class HeimnetzPanel extends LitElement {
       Object.keys(auftraege).forEach((k, i) => { neu[k] = werte[i]; });
       this._daten = neu;
       this._fehler = '';
+      // UniFi Etappe 1: nur Reiter, die der gefundene Router füllt (die Integration liefert die Liste)
+      if (!this._reiterListe.some(([k]) => k === this._reiter)) this._reiter = 'uebersicht';
       this._schnell(reiter);
       // neue Messungen: gemerkte Kachel-Listen verwerfen, ein offenes Popup frisch holen
       this._kachelSpeicher = new Map();
@@ -256,6 +258,12 @@ export class HeimnetzPanel extends LitElement {
     } finally {
       if (nummer === this._abfrage) this._laedt = false;
     }
+  }
+
+  /** Reiter, die es gerade gibt: die Liste der Integration (nach Router), solange sie fehlt alle. */
+  get _reiterListe() {
+    const da = this._daten.uebersicht && this._daten.uebersicht.reiter;
+    return Array.isArray(da) ? REITER.filter(([k]) => da.includes(k)) : REITER;
   }
 
   /** Welche Daten der gewählte Reiter braucht; „Geräte“ lädt nur den gewählten Teil (Geräte oder WLAN). */
@@ -1252,9 +1260,12 @@ export class HeimnetzPanel extends LitElement {
     }
     // Gesamtstand, Wortlaut und Zahlen liefert die Integration (heimnetz/uebersicht → kopf) – derselbe wie in der Übersicht
     const k = u.kopf || { punkt: 'grau', wort: '', chips: [] };
-    const unter = !u.box_erreichbar
+    // UniFi Etappe 1: Box-Teile nur, wenn eine FRITZ!Box da ist; mit UniFi der Name des Gateways
+    const fritz = !Array.isArray(u.quellen) || u.quellen.includes('fritz');
+    const gw = u.leitung && u.leitung.knoten && u.leitung.knoten[1] && u.leitung.knoten[1].teil === 'gateway' ? u.leitung.knoten[1].name : null;
+    const unter = fritz && !u.box_erreichbar
       ? t('Die Box antwortet nicht · Home Assistant versucht es jede Minute')
-      : [u.zugang ? u.zugang.kopf : u.internet && u.internet.technik, u.internet && u.internet.ok ? t('Internet erreichbar') : t('kein Internet')]
+      : [gw, fritz && (u.zugang ? u.zugang.kopf : u.internet && u.internet.technik), u.internet && u.internet.ok ? t('Internet erreichbar') : t('kein Internet')]
         .filter(Boolean).join(' · ');
     const befunde = () => { this.geh('uebersicht'); this.befundeOeffnen(); };
     return html`
@@ -1303,8 +1314,8 @@ export class HeimnetzPanel extends LitElement {
           ${this.narrow
             ? html`<button class="menue-knopf glas-panel" title=${t('Menü')} @click=${() => this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }))}>☰</button>`
             : nothing}
-          <nav class="glas-nav glas-panel sieben" aria-label=${t('Reiter')}>
-            ${REITER.map(([k, name]) => html`<button class=${k === this._reiter ? 'on' : ''} aria-current=${k === this._reiter ? 'page' : 'false'} data-symbol=${SYMBOL[k]} title=${t(name)} aria-label=${t(name)} @click=${() => this.geh(k)}><span class="nt">${t(name)}</span></button>`)}
+          <nav class="glas-nav glas-panel ${this._reiterListe.length > 6 ? 'sieben' : ''}" aria-label=${t('Reiter')}>
+            ${this._reiterListe.map(([k, name]) => html`<button class=${k === this._reiter ? 'on' : ''} aria-current=${k === this._reiter ? 'page' : 'false'} data-symbol=${SYMBOL[k]} title=${t(name)} aria-label=${t(name)} @click=${() => this.geh(k)}><span class="nt">${t(name)}</span></button>`)}
           </nav>
           ${karte ? netzkarte(this, this._daten.netzkarte, u, this._fehler) : html`<div class="scroll" @scroll=${() => this._gescrollt()}><div class="seite ${this._laedt ? 'laden' : ''}">
             ${this._reiter === 'uebersicht' && u ? nothing : this._kopf(u)}
