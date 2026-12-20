@@ -38,6 +38,15 @@ export function zugangZeile(p, z) {
 
 export function internet(p, d) {
   if (!d) return lade();
+  // UniFi Etappe 2 (1.4 Version 0.2): WAN-Karten, Verlauf, Wechsel; die FRITZ!Box darunter als aufklappbare Karte
+  if (d.unifi) {
+    return html`${unifiInternet(p, d.unifi)}
+      ${d.fritz ? html`<details class="glas-panel block ui-fritz"><summary><b>🛜 FRITZ!Box</b><span class="leise">${t('Details')} ›</span></summary>${fritzInternet(p, d)}</details>` : nothing}`;
+  }
+  return fritzInternet(p, d);
+}
+
+function fritzInternet(p, d) {
   const z = d.zugang;
   const sicht = p._opt.internet.sicht === 'ersatz' && d.ersatz ? 'ersatz' : 'haupt';
   const knoepfe = [['haupt', `${SYMBOL[z.art] ?? '🌐'} ${art(z)}`], ...(d.ersatz ? [['ersatz', t('📶 Ersatz')]] : [])];
@@ -185,4 +194,65 @@ function verlauf(titel, unter, linien, marken = [], band = null) {
       <div class="legende">${linien.map((l) => html`<span><i style="background:${l.farbe}"></i>${l.name}</span>`)}${marken.length ? html`<span><i style="background:var(--rot)"></i>${t('Neusynchronisierung')}</span>` : nothing}</div>`
       : html`<div class="leer">${t('Noch kein Verlauf aufgezeichnet.')}</div>`}
   </div>`;
+}
+
+// ── UniFi (Etappe 2) ──
+function wanKarte(w) {
+  const gross = w.angeschlossen
+    ? html`${w.link || '–'} <small>${[t('Link'), w.typ].filter(Boolean).join(' · ')}</small>`
+    : html`– <small>${t('nicht angeschlossen')}</small>`;
+  const zeilen = [
+    w.anbieter ? [t('Anbieter'), w.anbieter] : null,
+    w.angeschlossen ? [t('Internet'), w.online === false ? t('kein Internet') : t('online')] : null,
+    w.verfuegbar != null && w.angeschlossen ? [t('Verfügbarkeit'), `${zahl(w.verfuegbar, 1)} %`] : null,
+    w.down != null ? [t('Durchsatz jetzt'), `↓ ${zahl(w.down, 1)} · ↑ ${zahl(w.up, 1)} Mbit/s`] : null,
+    !w.angeschlossen && w.anschluss ? [t('Anschluss'), `${t('Port')} ${w.anschluss} · ${t('kein Link')}`] : null,
+  ].filter(Boolean);
+  return html`<div class="glas-panel ui-karte ${w.angeschlossen ? '' : 'aus'}">
+    <div class="ui-kopf"><b><span class="punkt ${w.zustand}"></span>${w.name}</b><span class="ui-rolle">${w.rolle}${w.aktiv ? ` · ${t('aktiv')}` : ''}</span></div>
+    <div class="ui-gross">${gross}</div>
+    ${zeilen.length ? html`<dl class="ui-dl">${zeilen.map(([a, b]) => html`<dt>${a}</dt><dd>${b}</dd>`)}</dl>` : nothing}
+    ${w.ziele.length ? html`<div class="ui-ziele">${w.ziele.map((z) => html`<span>${z.ziel} ${z.ms} ms</span>`)}</div>` : nothing}
+  </div>`;
+}
+
+function kurve(werte) {
+  const w = 600, h = 90;
+  const da = werte.filter((x) => x != null);
+  if (!da.length) return html`<div class="leer">${t('Noch keine Werte – Heimnetz zeichnet ab jetzt jede Minute auf.')}</div>`;
+  const max = Math.max(...da) * 1.2 || 1;
+  const n = Math.max(1, werte.length - 1);
+  // Lücken (keine Aufzeichnung) trennen die Linie
+  const stuecke = [];
+  let akt = [];
+  werte.forEach((v, i) => {
+    if (v == null) { if (akt.length) stuecke.push(akt); akt = []; return; }
+    akt.push(`${((i / n) * w).toFixed(1)},${(h - (v / max) * h).toFixed(1)}`);
+  });
+  if (akt.length) stuecke.push(akt);
+  return html`<svg class="ui-kurve" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label=${t('Latenz')}>
+    ${stuecke.map((s) => svg`<polyline points=${s.join(' ')} fill="none" stroke="var(--blau)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>`)}</svg>`;
+}
+
+function unifiInternet(p, u) {
+  const v = u.verlauf;
+  const tage = p._opt.mobilfunk.tage;
+  const achse = tage === 1 ? [t('vor {n} h', { n: 24 }), t('jetzt')] : [t('vor {n} Tagen', { n: tage }), t('jetzt')];
+  const fuss = [v.mittel != null ? `Ø ${zahl(v.mittel, 0)} ms` : null, v.max != null ? `max ${v.max} ms` : null,
+    v.verfuegbar != null ? `${zahl(v.verfuegbar, 1)} %` : null].filter(Boolean).join(' · ');
+  return html`
+    ${u.reserve_da ? html`<div class="leise ui-modus">${t('WAN 2 springt ein, wenn WAN 1 ausfällt.')}</div>` : nothing}
+    <div class="ui-karten">${u.wans.map(wanKarte)}</div>
+    <div class="glas-panel block">
+      <div class="block-kopf"><h3>${t('Latenz und Verfügbarkeit')}</h3>${seg([[1, '24 h'], [7, t('{n} Tage', { n: 7 })], [30, t('{n} Tage', { n: 30 })]], tage, (x) => p.setze('mobilfunk', { tage: x }))}</div>
+      ${kurve(v.latenz)}
+      <div class="ui-band">${v.band.map((b) => html`<i class=${b == null ? 'leer' : b}></i>`)}</div>
+      <div class="achse"><span>${achse[0]}</span><span>${achse[1]}</span></div>
+      <div class="leise ui-fuss"><span>${t('grün: online · amber: Reserve trägt · rot: kein Internet · grau: keine Aufzeichnung')}</span><span>${fuss}</span></div>
+    </div>
+    <div class="glas-panel block">
+      <div class="block-kopf"><h3>${t('Wechsel und Ausfälle')}</h3><span class="leise">${t('letzte {n} Tage', { n: 30 })}</span></div>
+      ${u.wechsel.length ? u.wechsel.map((e) => html`<div class="ereig"><span class="punkt"></span><time>${zeit(e.t)}</time><span>${e.text}</span></div>`)
+        : html`<div class="leer">${t('Keine Wechsel und Ausfälle.')}</div>`}
+    </div>`;
 }

@@ -124,7 +124,9 @@ class Warndienst:
         except Exception:  # Datenbank gerade nicht lesbar: ohne den Verlauf weiter
             LOGGER.warning("Heimnetz: Geräteverlauf für Warnungen nicht lesbar")
             journal = []
-        bekannt = dict.fromkeys([*journal, *g.bekannt, *(g.geraete or {})])
+        bekannt = dict.fromkeys(
+            [*journal, *g.bekannt, *(g.geraete or {}), *(g.unifi_geraete or {})]
+        )
         self.waechter.bekannt = bekannt
         g.bekannt = list(bekannt)
 
@@ -154,14 +156,17 @@ class Warndienst:
                 for mac, g in stand.geraete.items()
             ]
             w = self.waechter
-            # UniFi Etappe 1: ohne FRITZ!Box zählt das UniFi-Gateway als Router; Geräte-Warnungen kommen erst mit den
-            # UniFi-Geräten (Etappe 2) – bis dahin keine Liste, damit nichts Veraltetes gemeldet wird
+            if any(x.art == "unifi_start" for x in stand.ereignisse):
+                # UniFi zum ersten Mal gelesen: seine Geräte still als bekannt merken (sonst je Gerät „neu“)
+                for mac in stand.unifi_macs:
+                    w.bekannt.setdefault(mac, None)
+                self.lz.abruf.gedaechtnis.bekannt = list(w.bekannt)
+            # UniFi: ohne FRITZ!Box zählt das UniFi-Gateway als Router; die Geräte kommen dann von UniFi (Etappe 2)
             abruf = self.lz.abruf
             if abruf.fritz_da:
                 router_ok = stand.box_erreichbar
             else:
                 router_ok = abruf.unifi is not None and abruf.unifi.verbunden
-                beobachtet = []
             ergebnis = w.schritt(
                 stand.zeit,
                 router_ok,

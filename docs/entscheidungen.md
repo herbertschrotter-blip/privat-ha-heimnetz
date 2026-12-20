@@ -705,6 +705,10 @@ nachgetragen.
   „FRITZ!Box nicht erreichbar“ wie bisher).
 - **Speedtest bleibt bei Ookla** (Messplan); den eingebauten UniFi-Speedtest nutzt Heimnetz nicht (UniFi erlaubt ihn
   nur einmal täglich, Starten bräuchte Admin-Rechte).
+- **Etappe 2 (0.42.0):** UniFi-Geräte gehen in dieselbe Geräteliste wie die der Box (LAN/WLAN, Adressquelle fest
+  oder DHCP) – mit eigener Erinnerung für das Journal; die Befunde der Box sehen nur deren Geräte. Neben UniFi lesen
+  Geräte- und Internet-Warnungen das UniFi-Gateway als Router. Den Verlauf der WANs schreibt Heimnetz selbst (Tabelle
+  `wan`, je Abruf, 31 Tage), weil UniFi nur den Moment liefert.
 - In Etappen, je mit Mockup: 1 Erkennung und Übersicht (0.41.0) · 2 Geräte und Internet · 3 Topologie mit VLANs und
   Abgleich mit dem IP-Plan (aus Herberts Excel, nur im HA-Speicher, nie im Repo, ohne Kennwörter) · 4 Verbrauch gesamt,
   je Gerät, je VLAN und je App (Datenverkehrserkennung in UniFi) · 5 Protokoll aus UniFi-Ereignissen und Befunde ·

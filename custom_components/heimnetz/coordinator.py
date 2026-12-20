@@ -140,6 +140,7 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
         self.box_info: BoxInfo | None = None  # Modell/Firmware/Laufzeit, langsam gelesen (WU-0005)
         # UniFi Etappe 1 (20.12.2026): zuletzt gelesener UniFi-Stand, letzte Antwort der Box, ob die Box „da“ ist
         self.unifi: uf.Stand | None = None
+        self._unifi_alt: uf.Stand | None = None  # voriger UniFi-Stand: Wechsel der WANs ins Journal
         self.box_erreicht: float | None = None
         self.fritz_da = True
         self.zugang_neu = False  # WU-0009: „Erneut suchen“ – Zugang im nächsten Abruf mitlesen
@@ -198,7 +199,7 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
         self._offen()
 
         modem = self._modem(daten.zugang, router, jetzt, sprache)
-        self.unifi = unifi_ha.lesen(self.hass)
+        self.unifi = unifi_ha.lesen(self.hass, jetzt, sprache)
         roh = sm.Rohdaten(
             jetzt=jetzt,
             pi=verbindung,
@@ -225,10 +226,11 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
             modem=modem,
             sprache=sprache,
             weitere_router=self.unifi is not None,
+            unifi_geraete=uf.als_geraete(self.unifi.clients) if self.unifi is not None else None,
         )
         stand = sm.auswerten(g, roh)
         stand = self._router(stand, jetzt)
-        zusatz = await self._warnen(stand)
+        zusatz = await self._warnen(stand) + await self._wan(jetzt, sprache)
         self._offen()
         await self._speichern(stand, zusatz)
         self._offen()
@@ -254,8 +256,24 @@ class Abruf(DataUpdateCoordinator[sm.Stand]):
             self.box_erreicht = jetzt
         self.fritz_da = uf.fritz_da(True, self.box_erreicht, self.unifi is not None, jetzt)
         if not self.fritz_da and not stand.box_erreichbar:
-            return replace(stand, gesamt=bf.gesamtstand(list(stand.befunde), True))
-        return stand
+            return replace(stand, gesamt=bf.gesamtstand(list(stand.befunde), True), fritz_da=False)
+        return replace(stand, fritz_da=self.fritz_da)
+
+    async def _wan(self, jetzt: float, sprache: str) -> list[Ereignis]:
+        """UniFi Etappe 2: WANs je Abruf in den Verlauf, Ausfälle und Wechsel ins Journal."""
+        if self.unifi is None:
+            return []
+        neu = uf.wan_ereignisse(self._unifi_alt, self.unifi, sprache)
+        self._unifi_alt = self.unifi
+        if not self.unifi.verbunden:
+            return neu  # Werte des Gateways veraltet: im Verlauf „keine Aufzeichnung“
+        try:
+            await self.hass.async_add_executor_job(
+                self.datenbank.wan_schreiben, uf.wan_zeilen(self.unifi, jetzt)
+            )
+        except sqlite3.Error:
+            LOGGER.warning("Heimnetz: Verlauf der WANs nicht geschrieben", exc_info=True)
+        return neu
 
     @property
     def quellen(self) -> list[str]:

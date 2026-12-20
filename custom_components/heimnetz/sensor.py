@@ -69,7 +69,13 @@ ALLGEMEIN = (
         braucht_box=False,
     ),
     Beschreibung(
-        key="geraete_online", state_class=SensorStateClass.MEASUREMENT, wert=lambda s: s.online
+        key="geraete_online",
+        state_class=SensorStateClass.MEASUREMENT,
+        wert=lambda s: s.online,
+        # UniFi Etappe 2: auch ohne Box, wenn UniFi Geräte liefert (FRITZ!Box und UniFi zusammen gezählt); zählt die
+        # Box mit und antwortet nicht, nicht verfügbar (sonst ein falscher Knick in der Statistik)
+        braucht_box=False,
+        da=lambda s: s.box_erreichbar or (bool(s.unifi_macs) and not s.fritz_da),
     ),
 )
 MOBILFUNK = (

@@ -87,7 +87,14 @@ def test_fritz_neben_unifi_nur_wenn_kuerzlich_erreicht() -> None:
 
 def test_reiter_je_router() -> None:
     assert uf.reiter(uf.quellen(True, False)) == list(uf.REITER_ALLE)
-    assert uf.reiter(uf.quellen(False, True)) == ["uebersicht", "speedtest", "protokoll", "wol"]
+    assert uf.reiter(uf.quellen(False, True)) == [
+        "uebersicht",
+        "speedtest",
+        "geraete",
+        "internet",
+        "protokoll",
+        "wol",
+    ]
     assert uf.reiter(uf.quellen(True, True)) == list(uf.REITER_ALLE)
     assert uf.reiter(uf.quellen(False, False)) == ["uebersicht", "speedtest", "protokoll"]
 
@@ -177,3 +184,235 @@ def test_wan1_mit_link_ohne_internet_und_lastverteilung() -> None:
     s = uf.lesen([gw(wan2=zwei, last_wan_status={"WAN": "online", "WAN2": "online"})], [])
     assert s is not None
     assert uf.leitung(s, True)["knoten"][2]["zustand"] == "gut" and uf.problem(s) is None
+
+
+# ── Etappe 2: Geräte, Access Points, WLAN-Netze, WANs ──
+AP_ROH = {
+    "type": "uap",
+    "mac": "00:00:00:00:00:a1",
+    "name": "U7 Outdoor",
+    "state": 1,
+    "radio_table_stats": [
+        {"radio": "ng", "channel": 1, "num_sta": 35, "cu_total": 21},
+        {"radio": "na", "channel": 44, "num_sta": 2, "cu_total": 4},
+    ],
+}
+SW_ROH = {"type": "usw", "mac": "00:00:00:00:00:b1", "name": "USW Pro Max 16 PoE", "state": 1}
+WLAN_CLIENT = {
+    "mac": "00:00:00:00:01:01",
+    "hostname": "EG-SZ1-1PM-98",
+    "ip": "192.168.171.98",
+    "network": "Smart Home",
+    "vlan": 171,
+    "is_wired": False,
+    "use_fixedip": True,
+    "ap_mac": "00:00:00:00:00:A1",
+    "radio": "ng",
+    "channel": 1,
+    "essid": "Smart Home",
+    "signal": -62,
+    "satisfaction": 100,
+    "tx_rate": 34400,
+    "rx_rate": 14600,
+    "oui": "Shelly",
+    "uptime": 3600,
+}
+KABEL_CLIENT = {
+    "mac": "00:00:00:00:01:02",
+    "name": "Mini-PC",
+    "ip": "192.168.173.31",
+    "network": "Server",
+    "vlan": 173,
+    "is_wired": True,
+    "sw_mac": "00:00:00:00:00:b1",
+    "sw_port": 9,
+    "wired_rate_mbps": 2500,
+    "satisfaction": -1,
+}
+ALT_CLIENT = {
+    "mac": "00:00:00:00:01:03",
+    "hostname": "Tablet",
+    "last_seen": 1000,
+    "is_wired": False,
+}
+
+
+def test_clients_wlan_kabel_offline() -> None:
+    cl = uf.client_liste(
+        [WLAN_CLIENT, KABEL_CLIENT], [ALT_CLIENT, WLAN_CLIENT], [AP_ROH, SW_ROH], 10_000
+    )
+    w, k, o = (
+        cl["00:00:00:00:01:01".upper()],
+        cl["00:00:00:00:01:02".upper()],
+        cl["00:00:00:00:01:03".upper()],
+    )
+    assert (w.ap, w.band, w.kanal, w.signal, w.zufriedenheit, w.fest) == (
+        "U7 Outdoor",
+        "2,4",
+        1,
+        -62,
+        100,
+        True,
+    )
+    assert (w.rate_down, w.rate_up, w.seit) == (34, 14, 6400)
+    assert (k.switch, k.port, k.link, k.zufriedenheit) == ("USW Pro Max 16 PoE", 9, 2500, None)
+    assert (o.aktiv, o.zuletzt, o.name) == (False, 1000.0, "Tablet")
+    assert uf.anschluss(w) == "U7 Outdoor · −62 dBm" and uf.anschluss(k) == "Port 9 · 2500 Mbit/s"
+    assert uf.anschluss(o) == ""
+    assert uf.netz_text(w) == "Smart Home · VLAN 171" and uf.netz_text(o) == "UniFi"
+    assert [uf.balken(x) for x in (-50, -60, -70, -80, None)] == [4, 3, 2, 1, None]
+    g = uf.als_geraete(cl)
+    assert (g[w.mac].art, g[w.mac].quelle, g[k.mac].art, g[o.mac].aktiv) == (
+        "WLAN",
+        "Static",
+        "LAN",
+        False,
+    )
+
+
+def test_access_points_und_wlan_netze() -> None:
+    aps = uf.access_points([AP_ROH, SW_ROH])
+    assert len(aps) == 1 and aps[0].name == "U7 Outdoor"
+    assert [(f.band, f.kanal, f.geraete, f.auslastung) for f in aps[0].funk] == [
+        ("2,4", 1, 35, 21),
+        ("5", 44, 2, 4),
+    ]
+    cl = uf.client_liste([WLAN_CLIENT], [], [AP_ROH], 0)
+    netze = uf.wlan_netze(
+        [
+            {"name": "Smart Home", "networkconf_id": "n1", "wlan_band": "2g"},
+            {"name": "Blinki1", "networkconf_id": "n0", "wlan_band": "both"},
+            {"name": "aus", "enabled": False},
+        ],
+        {"n1": "Smart Home", "n0": "Default"},
+        cl,
+    )
+    assert [(n.name, n.netz, n.band, n.geraete) for n in netze] == [
+        ("Smart Home", "Smart Home", "2,4 GHz", 1),
+        ("Blinki1", "Default", "2,4 und 5 GHz", 0),
+    ]
+
+
+def test_wan_details() -> None:
+    roh = gw(
+        wan1={
+            "up": True,
+            "speed": 1000,
+            "is_uplink": True,
+            "latency": 6,
+            "uplink_ifname": "ppp0",
+            "rx_bytes-r": 125_000,
+            "tx_bytes-r": 12_500,
+            "port_idx": 5,
+        },
+        active_geo_info={"WAN": {"isp_name": "Anbieter AG"}},
+        uptime_stats={
+            "WAN": {
+                "alerting_monitors": [
+                    {"target": "ping.ui.com", "latency_average": 6},
+                    {"target": "1.1.1.1", "latency_average": 7},
+                ]
+            }
+        },
+    )
+    w1, w2 = uf.wan_details(roh)
+    assert (w1.primaer, w1.anbieter, w1.typ, w1.down, w1.up, w1.anschluss) == (
+        True,
+        "Anbieter AG",
+        "PPPoE",
+        1.0,
+        0.1,
+        5,
+    )
+    assert w1.ziele == (("ping.ui.com", 6), ("1.1.1.1", 7))
+    assert (w2.primaer, w2.anbieter, w2.down, w2.ziele) == (False, "", None, ())
+    assert uf.wan_details(None) == []
+
+
+def test_wan_ereignisse() -> None:
+    ok = uf.lesen([gw()], [])
+    reserve = uf.lesen(
+        [
+            gw(
+                wan1={"up": False},
+                wan2={"up": True, "is_uplink": True},
+                last_wan_status={"WAN": "offline", "WAN2": "online"},
+                active_geo_info={"WAN2": {}},
+            )
+        ],
+        [],
+    )
+    assert ok is not None and reserve is not None
+    assert uf.wan_ereignisse(None, ok) == []
+    ev = uf.wan_ereignisse(ok, reserve)
+    assert [(e.art, e.stufe, e.text) for e in ev] == [
+        ("wan", "kritisch", "WAN 1: kein Link"),
+        ("wan", "info", "WAN 2 wieder online"),
+        ("wan", "warnung", "Internet läuft jetzt über WAN 2"),
+    ]
+    zurueck = uf.wan_ereignisse(reserve, ok)
+    assert [(e.stufe, e.text) for e in zurueck] == [
+        ("info", "WAN 1 wieder online"),
+        ("warnung", "WAN 2: kein Link"),  # die Reserve ist nicht mehr angeschlossen
+        ("info", "Internet läuft jetzt über WAN 1"),
+    ]
+    assert uf.wan_ereignisse(ok, ok) == []
+
+
+def test_verlauf() -> None:
+    z = [
+        (0.0, "WAN 1", True, True, 6),
+        (0.0, "WAN 2", False, False, None),
+        (60.0, "WAN 1", True, True, 10),
+        (3600.0, "WAN 1", False, False, None),
+        (3600.0, "WAN 2", True, True, 40),
+        (7300.0, "WAN 1", False, False, None),
+        (7300.0, "WAN 2", False, False, None),
+    ]
+    v = uf.verlauf(z, 0.0, 4 * 3600.0, 3600.0)
+    assert v["latenz"] == [8.0, 40.0, None, None]
+    assert v["band"] == ["", "res", "weg", None]
+    assert (v["mittel"], v["max"], v["verfuegbar"]) == (18.7, 40, 75.0)
+    s = uf.lesen([gw()], [])
+    assert s is not None
+    assert uf.wan_zeilen(s, 5.0) == [
+        (5.0, "WAN 1", True, True, 6),
+        (5.0, "WAN 2", False, False, None),
+    ]
+
+
+def test_review_befunde_praesenz_vlan_feste_ip_ap_wlan() -> None:
+    # „UniFi Network“ lässt gegangene Geräte in der Liste: nach 5 min ohne Lebenszeichen gilt eines als offline
+    alt = WLAN_CLIENT | {"last_seen": 1000}
+    frisch = KABEL_CLIENT | {"last_seen": 9_900}
+    cl = uf.client_liste([alt, frisch], [], [AP_ROH, SW_ROH], 10_000)
+    w = cl["00:00:00:00:01:01".upper()]
+    assert (w.aktiv, w.zuletzt, w.seit, uf.anschluss(w)) == (False, 1000.0, None, "")
+    assert cl["00:00:00:00:01:02".upper()].aktiv
+    s = uf.lesen([gw()], [alt, frisch], jetzt=10_000)
+    assert s is not None and (s.clients_online, s.kabel, s.wlan) == (1, 1, 0)
+    # Offline kennt UniFi kein VLAN: aus dem Netz der verbundenen Geräte
+    weg = {
+        "mac": "00:00:00:00:01:09",
+        "hostname": "Raff",
+        "last_connection_network_name": "Smart Home",
+    }
+    cl = uf.client_liste([WLAN_CLIENT], [weg], [AP_ROH], 0)
+    assert uf.netz_text(cl["00:00:00:00:01:09".upper()]) == "Smart Home · VLAN 171"
+
+    # feste Adresse nur, wenn sie eingeschaltet ist
+    def ip(**x):
+        return uf.client_liste(
+            [], [{"mac": "aa", "last_ip": "1.1.1.9", "fixed_ip": "1.1.1.5", **x}], [], 0
+        )["AA"].ip
+
+    assert (ip(), ip(use_fixedip=True)) == ("1.1.1.9", "1.1.1.5")
+    # Gateway mit eigenem WLAN zählt als Access Point
+    udr = gw(radio_table_stats=[{"radio": "na", "channel": 36, "num_sta": 4, "cu_total": 9}])
+    assert [a.name for a in uf.access_points([udr])] == ["Cloud Gateway Fiber"]
+    # WLAN ohne geladene Netze: das Netz der Geräte darin
+    cl = uf.client_liste([WLAN_CLIENT], [], [AP_ROH], 0)
+    assert (
+        uf.wlan_netze([{"name": "Smart Home", "networkconf_id": "x"}], {}, cl)[0].netz
+        == "Smart Home"
+    )

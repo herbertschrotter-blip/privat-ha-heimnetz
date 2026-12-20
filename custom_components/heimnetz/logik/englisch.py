@@ -681,4 +681,15 @@ EN: dict[str, str] = {
     "{n} Geräte": "{n} devices",
     "{an} von {n} an": "{an} of {n} on",
     "an": "on",
+    # UniFi Etappe 2 (20.12.2026)
+    "UniFi: {n} Geräte bekannt, {online} online": "UniFi: {n} devices known, {online} online",
+    "Port": "Port",
+    "Kanal": "Channel",
+    "fest (UniFi)": "fixed (UniFi)",
+    "Zufriedenheit {n} %": "experience {n} %",
+    "2,4 und 5 GHz": "2.4 and 5 GHz",
+    "Primär": "Primary",
+    "Reserve": "Backup",
+    "{wan} wieder online": "{wan} back online",
+    "Internet läuft jetzt über {wan}": "Internet now runs over {wan}",
 }

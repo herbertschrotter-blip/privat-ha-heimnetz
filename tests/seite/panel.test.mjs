@@ -2305,3 +2305,87 @@ test('Reiter verschwindet: der gewählte springt auf die Übersicht', async () =
   await warten(10);
   assert.equal(el._reiter, 'uebersicht');
 });
+
+// ── UniFi Etappe 2 (1.3 und 1.4 Version 0.2) ──
+const U_ZEILE = (name, netz, aktiv, extra = {}) => ({
+  id: `id-${name}`, name, ip: '192.168.171.98', art: 'WLAN', aktiv, einstufung: aktiv ? 'an' : 'aus', auffaellig: false,
+  abbrueche: 0, streifen: DATEN.geraete.geraete[0].streifen, verbindung: 'WLAN 2,4 GHz', band: '2,4 GHz', kat: 'sonstige',
+  art_quelle: 'automatisch', herkunft: 'unifi', netz, anschluss: 'U7 Outdoor · −62 dBm', uplink: 'U7 Outdoor', balken: 3, fest: true, ...extra,
+});
+const U_GERAETE = {
+  ...DATEN.geraete, online: 2, bekannt: 3, box_erreichbar: false, box_hinweis: false, beide: false,
+  geraete: [U_ZEILE('Shelly', 'Smart Home · VLAN 171', true), U_ZEILE('Raff', 'Smart Home · VLAN 171', false),
+    U_ZEILE('Mini-PC', 'Server · VLAN 173', true, { art: 'LAN', verbindung: 'LAN', band: '', anschluss: 'Port 9 · 1 Gbit/s', uplink: 'USW', balken: null })],
+  gruppen_netz: [{ name: 'Smart Home · VLAN 171', text: 'Smart Home · VLAN 171', online: 1, gesamt: 2 }, { name: 'Server · VLAN 173', text: 'Server · VLAN 173', online: 1, gesamt: 1 }],
+  gruppen_anschluss: [{ name: 'U7 Outdoor', text: 'U7 Outdoor', online: 1, gesamt: 2 }, { name: 'USW', text: 'USW', online: 1, gesamt: 1 }],
+};
+
+test('Geräte mit UniFi: nach Netz, Chips je Netz filtern, Zeile mit Anschluss, Signal und 📌, kein Box-Hinweis', async () => {
+  const hass = machHass();
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/geraete' ? U_GERAETE : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  await reiter(el, 'Geräte');
+  const block = () => el.shadowRoot.querySelector('.glas-panel.block');
+  assert.match(block().textContent, /nach Netz.*nach Anschluss.*nach Art/s);
+  const gruppen = [...el.shadowRoot.querySelectorAll('.ggr summary')].map((x) => x.textContent);
+  assert.deepEqual(gruppen.map((x) => x.split('1 von')[0].trim()), ['Smart Home · VLAN 171', 'Server · VLAN 173']);
+  assert.match(block().textContent, /U7 Outdoor · −62 dBm/);
+  assert.match(block().textContent, /Port 9 · 1 Gbit\/s/);
+  assert.ok(el.shadowRoot.querySelector('.ui-fest') && el.shadowRoot.querySelector('.ui-sig'));
+  assert.ok(!/FRITZ!Box antwortet nicht/.test(block().textContent));
+  assert.ok(!el.shadowRoot.querySelector('.ui-chip'), 'Herkunft nur mit beiden Routern');
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => b.textContent === 'Server · VLAN 173').click();
+  await warten(10);
+  assert.equal(el.shadowRoot.querySelectorAll('.geraet.gk').length, 1);
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === 'nach Anschluss').click();
+  await warten(10);
+  assert.deepEqual([...el.shadowRoot.querySelectorAll('.ggr summary')].map((x) => x.textContent.split('1 von')[0].trim()), ['USW']);
+});
+
+test('WLAN mit UniFi: Access Points, WLAN-Netze, schwaches Signal', async () => {
+  const hass = machHass();
+  const w = { ...DATEN.wlan, verfuegbar: false, unifi: {
+    aps: [{ name: 'U7 Outdoor', verbunden: true, funk: [{ band: '2,4 GHz', kanal: 1, geraete: 35, auslastung: 21 }, { band: '5 GHz', kanal: 44, geraete: 2, auslastung: 4 }] }],
+    netze: [{ name: 'Smart Home', netz: 'Smart Home', band: '2,4 GHz', geraete: 29 }],
+    schwach: [{ id: 'x', name: 'Raff 6', text: 'U7 Outdoor · 2,4 GHz · −79 dBm', balken: 1 }] } };
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/wlan' ? w : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  await reiter(el, 'Geräte');
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === 'WLAN').click();
+  await warten(20);
+  const tx = text(el);
+  assert.match(tx, /Access Points.*U7 Outdoor.*Kanal 1.*35 Geräte.*Auslastung 21 %/s);
+  assert.match(tx, /WLAN-Netze.*Smart Home.*29 Geräte/s);
+  assert.match(tx, /Schwaches Signal.*Raff 6/s);
+  assert.ok(!/meldet gerade keine WLAN-Werte/.test(tx), 'ohne Box kein Hinweis der Box');
+});
+
+test('Internet mit UniFi: WAN-Karten, Verlauf mit Lücke, Wechsel; FRITZ!Box als aufklappbare Karte', async () => {
+  const hass = machHass();
+  const unifi = {
+    gateway: 'Cloud Gateway Fiber', reserve_da: true,
+    wans: [
+      { name: 'WAN 1', rolle: 'Primär', aktiv: true, zustand: '', angeschlossen: true, online: true, link: '1 Gbit/s', typ: 'PPPoE', anbieter: 'Anbieter AG', verfuegbar: 100, down: 0.6, up: 0.7, anschluss: 5, ziele: [{ ziel: 'ping.ui.com', ms: 6 }] },
+      { name: 'WAN 2', rolle: 'Reserve', aktiv: false, zustand: 'grau', angeschlossen: false, online: null, link: null, typ: '', anbieter: '', verfuegbar: null, down: null, up: null, anschluss: 7, ziele: [] },
+    ],
+    verlauf: { latenz: [6, 7, null, 21], band: ['', 'res', null, 'weg'], mittel: 11, max: 21, verfuegbar: 98.5, von: 0, bis: 1 },
+    wechsel: [{ t: Date.now() / 1000 - 60, text: 'Internet läuft jetzt über WAN 2' }],
+  };
+  let fritz = false;
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/internet' ? { ...DATEN.internet, unifi, fritz } : DATEN[msg.type.replace('heimnetz/', '')]);
+  let el = await seite(hass);
+  await reiter(el, 'Internet');
+  const tx = text(el);
+  assert.match(tx, /WAN 1.*Primär · aktiv.*1 Gbit\/s.*Link · PPPoE.*Anbieter AG.*ping\.ui\.com 6 ms/s);
+  assert.match(tx, /WAN 2.*nicht angeschlossen.*Port 7 · kein Link/s);
+  assert.equal(el.shadowRoot.querySelectorAll('.ui-kurve polyline').length, 2, 'Lücke trennt die Linie');
+  assert.deepEqual([...el.shadowRoot.querySelectorAll('.ui-band i')].map((i) => i.className), ['', 'res', 'leer', 'weg']);
+  assert.match(tx, /Ø 11 ms · max 21 ms · 98,5 %/);
+  assert.match(tx, /Internet läuft jetzt über WAN 2/);
+  assert.ok(!el.shadowRoot.querySelector('.ui-fritz'));
+  el.remove();
+  fritz = true;
+  el = await seite(hass);
+  await reiter(el, 'Internet');
+  assert.ok(el.shadowRoot.querySelector('details.ui-fritz'));
+});

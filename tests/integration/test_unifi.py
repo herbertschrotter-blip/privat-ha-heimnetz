@@ -31,7 +31,46 @@ def _api(devices: list[dict], clients: list[dict]) -> SimpleNamespace:
         devices={str(i): obj(d) for i, d in enumerate(devices)},
         clients={c["mac"]: obj(c) for c in clients},
         clients_all={},
+        wlans={"w1": obj({"name": "Smart Home", "networkconf_id": "n1", "wlan_band": "2g"})},
+        networks={"n1": obj({"_id": "n1", "name": "Smart Home"})},
     )
+
+
+AP = {
+    "type": "uap",
+    "mac": "00:00:00:00:00:a1",
+    "name": "U7 Outdoor",
+    "state": 1,
+    "radio_table_stats": [{"radio": "ng", "channel": 1, "num_sta": 3, "cu_total": 21}],
+}
+
+
+def _client(i: int) -> dict:
+    if i == 0:
+        return {
+            "mac": "00:00:00:00:01:00",
+            "name": "Mini-PC",
+            "ip": "192.168.173.31",
+            "network": "Server",
+            "vlan": 173,
+            "is_wired": True,
+            "sw_port": 9,
+            "wired_rate_mbps": 1000,
+            "use_fixedip": True,
+        }
+    return {
+        "mac": f"00:00:00:00:01:{i:02x}",
+        "hostname": f"Shelly-{i}",
+        "ip": f"192.168.171.{90 + i}",
+        "network": "Smart Home",
+        "vlan": 171,
+        "is_wired": False,
+        "ap_mac": "00:00:00:00:00:a1",
+        "radio": "ng",
+        "essid": "Smart Home",
+        "signal": -60 - 6 * i,
+        "satisfaction": 90,
+    }
 
 
 @pytest.fixture
@@ -41,10 +80,7 @@ def unifi(hass: HomeAssistant):
     e.add_to_hass(hass)
     e.mock_state(hass, ConfigEntryState.LOADED)
     e.runtime_data = SimpleNamespace(
-        api=_api(
-            [GW, {"type": "usw", "state": 1}],
-            [{"mac": f"00:00:00:00:01:{i:02x}", "is_wired": i == 0} for i in range(4)],
-        )
+        api=_api([GW, {"type": "usw", "state": 1}, AP], [_client(i) for i in range(4)])
     )
     yield e
     e.mock_state(
@@ -60,12 +96,16 @@ def _zustand(hass: HomeAssistant, eintrag, schluessel: str) -> str:
     return hass.states.get(eid).state
 
 
-async def _uebersicht(hass, hass_ws_client) -> dict:
+async def _ws(hass, hass_ws_client, typ: str, **daten) -> dict:
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": f"{DOMAIN}/uebersicht"})
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/{typ}", **daten})
     antwort = await client.receive_json()
     assert antwort["success"], antwort
     return antwort["result"]
+
+
+async def _uebersicht(hass, hass_ws_client) -> dict:
+    return await _ws(hass, hass_ws_client, "uebersicht")
 
 
 async def _laden(hass: HomeAssistant, eintrag) -> None:
@@ -81,7 +121,7 @@ async def test_nur_unifi(hass, eintrag, unifi, box, pi, hass_ws_client) -> None:
     assert _zustand(hass, eintrag, "gesamtstand") != "box_fehlt"
     u = await _uebersicht(hass, hass_ws_client)
     assert u["quellen"] == ["unifi"]
-    assert u["reiter"] == ["uebersicht", "speedtest", "protokoll", "wol"]
+    assert u["reiter"] == ["uebersicht", "speedtest", "geraete", "internet", "protokoll", "wol"]
     assert [k["teil"] for k in u["leitung"]["knoten"]] == ["pi", "gateway", "zugang", "internet"]
     assert u["leitung"]["knoten"][1]["name"] == "Cloud Gateway Fiber"
     assert u["fritz_kurz"] is None and u["waechter"] is None
@@ -149,3 +189,77 @@ async def test_punkte_je_router(hass, eintrag, unifi, box, pi, hass_ws_client) -
     assert [p["z"] for p in punkte[:6]] == ["an"] * 4 + ["", ""]
     assert all(p["fb"] for p in punkte[6:]) and not any(p["fb"] for p in punkte[:6])
     assert sum(1 for p in punkte[6:] if p["z"]) == fb["online"]
+
+
+async def test_geraete_wlan_und_internet_mit_unifi(
+    hass, eintrag, unifi, box, pi, hass_ws_client
+) -> None:
+    """Etappe 2: Liste nach Netz mit Anschluss und Signal, Fenster mit UniFi-Werten, WLAN-Teil, Internet mit WANs."""
+    box.return_value = BoxDaten(fehler=["FRITZ!Box: Zeitüberschreitung"])
+    await _laden(hass, eintrag)
+    assert _zustand(hass, eintrag, "geraete_online") == "4"  # ohne Box aus UniFi
+    g = await _ws(hass, hass_ws_client, "geraete")
+    assert [x["name"] for x in g["gruppen_netz"]] == ["Smart Home · VLAN 171", "Server · VLAN 173"]
+    # ohne Switch-Namen gilt die Verbindung („LAN“)
+    assert [x["name"] for x in g["gruppen_anschluss"]] == ["U7 Outdoor", "LAN"]
+    zeilen = {x["name"]: x for x in g["geraete"]}
+    pc, sh = zeilen["Mini-PC"], zeilen["Shelly-1"]
+    assert (pc["anschluss"], pc["fest"], pc["herkunft"], pc["netz"]) == (
+        "Port 9 · 1 Gbit/s",
+        True,
+        "unifi",
+        "Server · VLAN 173",
+    )
+    assert (sh["anschluss"], sh["balken"], sh["band"]) == ("U7 Outdoor · −66 dBm", 2, "2,4 GHz")
+    assert g["box_hinweis"] is False and g["beide"] is False
+    d = await _ws(hass, hass_ws_client, "geraet", geraet=sh["id"])
+    assert d["unifi"]["anschluss"] == "WLAN „Smart Home“ · U7 Outdoor · 2,4 GHz"
+    assert (d["unifi"]["signal"], d["unifi"]["zufriedenheit"]) == ("−66 dBm", 90)
+    w = await _ws(hass, hass_ws_client, "wlan")
+    assert w["unifi"]["aps"][0]["funk"][0] == {
+        "band": "2,4 GHz",
+        "kanal": 1,
+        "geraete": 3,
+        "auslastung": 21,
+    }
+    assert w["unifi"]["netze"] == [
+        {"name": "Smart Home", "netz": "Smart Home", "band": "2,4 GHz", "geraete": 3}
+    ]
+    assert [x["name"] for x in w["unifi"]["schwach"]] == ["Shelly-3"]  # −78 dBm
+    i = await _ws(hass, hass_ws_client, "internet", tage=1)
+    u = i["unifi"]
+    assert [x["name"] for x in u["wans"]] == ["WAN 1", "WAN 2"]
+    assert (u["wans"][0]["link"], u["wans"][0]["aktiv"], u["wans"][1]["zustand"]) == (
+        "1 Gbit/s",
+        True,
+        "grau",
+    )
+    assert len(u["verlauf"]["band"]) == 24 and u["verlauf"]["verfuegbar"] == 100.0
+    assert i["fritz"] is False
+
+
+async def test_erster_unifi_abruf_meldet_keine_neuen_geraete(hass, eintrag, unifi, box, pi) -> None:
+    """Review: beim ersten Lesen von UniFi gelten dessen Geräte still als bekannt (keine Flut „Neues Gerät“)."""
+    await _laden(hass, eintrag)
+    lz = eintrag.runtime_data
+    neu = [z for z in lz.datenbank.journal_lesen(0) if z.ereignis.art == "warnung"]
+    assert not any(z.ereignis.mac.startswith("00:00:00:00:01") for z in neu)
+    assert {m for m in lz.abruf.data.unifi_macs} <= set(lz.warnungen.waechter.bekannt)
+
+
+async def test_gateway_weg_kein_verlauf_und_sensor_mit_box(hass, eintrag, unifi, box, pi) -> None:
+    await _laden(hass, eintrag)
+    abruf = eintrag.runtime_data.abruf
+    n = len(eintrag.runtime_data.datenbank.wan_lesen(0))
+    unifi.runtime_data.api.devices["0"].raw = {**GW, "state": 0}
+    await abruf.async_refresh()
+    await hass.async_block_till_done()
+    assert (
+        len(eintrag.runtime_data.datenbank.wan_lesen(0)) == n
+    )  # Werte veraltet: nichts geschrieben
+    # Box und UniFi: antwortet die Box nicht, ist „Geräte online“ nicht verfügbar (kein falscher Knick)
+    box.return_value = BoxDaten(fehler=["FRITZ!Box: Zeitüberschreitung"])
+    await abruf.async_refresh()
+    await hass.async_block_till_done()
+    assert _zustand(hass, eintrag, "geraete_online") == "unavailable"
+    box.return_value = box_daten()

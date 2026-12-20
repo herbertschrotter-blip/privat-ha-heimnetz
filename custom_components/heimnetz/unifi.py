@@ -34,7 +34,7 @@ def _werte(handler: Any) -> list[Mapping[str, Any]]:
         return []
 
 
-def lesen(hass: HomeAssistant) -> uf.Stand | None:
+def lesen(hass: HomeAssistant, jetzt: float = 0.0, sprache: str = uf.DE) -> uf.Stand | None:
     """Stand des ersten geladenen UniFi-Eintrags mit Gateway; None, wenn keiner da ist. Läuft im Event-Loop (liest nur
     die Listen, die „UniFi Network“ schon hält)."""
     for e in hass.config_entries.async_entries(UNIFI):
@@ -49,6 +49,21 @@ def lesen(hass: HomeAssistant) -> uf.Stand | None:
         clients = _werte(getattr(api, "clients", {}))
         alle = _werte(getattr(api, "clients_all", {}))
         bekannt = len({c.get("mac") for c in [*clients, *alle] if c.get("mac")})
-        if (s := uf.lesen(_werte(api.devices), clients, bekannt)) is not None:
+        netze = {
+            str(r.get("_id")): str(r.get("name") or "")
+            for r in _werte(getattr(api, "networks", {}))
+            if r.get("_id")
+        }
+        s = uf.lesen(
+            _werte(api.devices),
+            clients,
+            bekannt,
+            alle=alle,
+            wlans=_werte(getattr(api, "wlans", {})),
+            netze=netze,
+            jetzt=jetzt,
+            sprache=sprache,
+        )
+        if s is not None:
             return s
     return None

@@ -65,7 +65,12 @@ ZUSATZ = (
     "CREATE INDEX IF NOT EXISTS diagnoselog_t ON diagnoselog (t)",
     # Ausfälle des Pi (18.11.2026): Speicher je Programm alle 5 min, 8 Tage (logik.ausfall)
     "CREATE TABLE IF NOT EXISTS speicherstand (t REAL PRIMARY KEY, daten TEXT NOT NULL)",
+    # UniFi Etappe 2 (20.12.2026): je Abruf und WAN online, aktiv und Latenz (logik.unifi), 31 Tage
+    """CREATE TABLE IF NOT EXISTS wan (
+        t REAL NOT NULL, wan TEXT NOT NULL, online INTEGER NOT NULL, aktiv INTEGER NOT NULL, latenz INTEGER)""",
+    "CREATE INDEX IF NOT EXISTS wan_t ON wan (t)",
 )
+WAN_AUFBEWAHREN_S = 31 * 24 * 3600
 
 DIAGNOSELOG = "INSERT INTO diagnoselog (t, art, mac, daten) VALUES (?, ?, ?, ?)"
 JOURNAL = "INSERT INTO journal (t, art, stufe, text, mac) VALUES (?, ?, ?, ?, ?)"
@@ -318,6 +323,7 @@ class Datenbank:
                 db.execute(
                     "DELETE FROM diagnoselog WHERE t < ?", (jetzt - dl.AUFBEWAHREN_S,)
                 )  # eigene Frist, zählt nicht mit
+                db.execute("DELETE FROM wan WHERE t < ?", (jetzt - WAN_AUFBEWAHREN_S,))
                 db.execute(
                     "DELETE FROM speicherstand WHERE t < ?", (jetzt - af.SPEICHER_AUFBEWAHREN_S,)
                 )
@@ -361,6 +367,23 @@ class Datenbank:
             return list(self._verbindung.execute(befehl, werte).fetchall())
 
     # ── Ausfälle des Pi ──
+    def wan_schreiben(self, zeilen: list[tuple[float, str, bool, bool, int | None]]) -> int:
+        """UniFi Etappe 2: je WAN (Zeit, Name, online, aktiv, Latenz)."""
+        return self._schreiben(
+            (
+                "INSERT INTO wan VALUES (?, ?, ?, ?, ?)",
+                [(t, w, int(on), int(ak), lat) for t, w, on, ak, lat in zeilen],
+            )
+        )
+
+    def wan_lesen(self, ab: float) -> list[tuple[float, str, bool, bool, int | None]]:
+        return [
+            (float(t), str(w), bool(on), bool(ak), lat)
+            for t, w, on, ak, lat in self._lesen(
+                "SELECT t, wan, online, aktiv, latenz FROM wan WHERE t >= ? ORDER BY t", (ab,)
+            )
+        ]
+
     def speicherstand_schreiben(self, s: af.Speicherstand) -> int:
         return self._schreiben(
             (

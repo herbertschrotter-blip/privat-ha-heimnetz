@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.42.0]
+
+**UniFi, Etappe 2** – Geräte und Internet mit UniFi (Mockups 1.3 und 1.4 Version 0.2, abgenommen am 20.12.2026):
+
+- **Geräte:** die Geräte aus UniFi stehen in der gemeinsamen Liste – nach Netz (VLAN), nach Anschluss (Access Point
+  bzw. Switch) oder nach Art, mit Chips je Netz; je Zeile Access Point und Signal bzw. Port und Link, 📌 feste IP. Mit
+  FRITZ!Box zusammen: eine Liste, jede Zeile mit Herkunft. Neue, verschwundene und wiederkommende UniFi-Geräte kommen
+  ins Journal (und damit in den 24-h-Streifen, die Warnungen und die Vorschläge für Wake on LAN).
+- **Gerätefenster:** Adresse fest oder DHCP, Netz, Anschluss (WLAN-Netz, Access Point, Band, Kanal bzw. Switch und
+  Port), Signal mit WLAN-Zufriedenheit, Datenrate, Hersteller.
+- **WLAN:** Access Points mit Kanal, Geräten und Auslastung je Band, WLAN-Netze mit Netz und Geräten, Geräte mit
+  schwachem Signal (unter −75 dBm).
+- **Internet:** Karten für WAN 1 und WAN 2 (Rolle, Link, Anbieter, Verfügbarkeit, Durchsatz, Latenz je Ziel),
+  Verlauf von Latenz und Verfügbarkeit (24 h / 7 / 30 Tage, Heimnetz zeichnet jede Minute auf, 31 Tage), Wechsel und
+  Ausfälle der WANs im Journal (Art `wan`). Mit FRITZ!Box deren Werte als aufklappbare Karte darunter.
+- Entität „Geräte online“ zählt die UniFi-Geräte mit und bleibt ohne FRITZ!Box verfügbar. Neue Tabelle `wan` in der
+  Datenbank (ohne Versionssprung).
+
 ## [0.41.0]
 
 **UniFi, Etappe 1** – Heimnetz erkennt seinen Router selbst (Mockup 1.1 Version 0.5, abgenommen am 20.12.2026):

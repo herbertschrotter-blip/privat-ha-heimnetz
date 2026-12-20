@@ -329,3 +329,45 @@ def test_neben_unifi_keine_befunde_nur_fuer_einen_router():
     beide = sm.auswerten(g, roh(dhcp=fremd, pi=pi, weitere_router=True))
     keys = {b.key.split(":")[0] for b in beide.befunde}
     assert not {"dhcp_fremd", "gw_mac"} & keys
+
+
+def test_unifi_geraete_in_der_gemeinsamen_liste():
+    """UniFi Etappe 2: Geräte von UniFi kommen in die Liste (Box gewinnt bei gleicher Adresse), eigene Erinnerung,
+    Journal für neue und verschwundene Geräte, über einen Neustart gemerkt."""
+    uni = {
+        "00:00:00:00:01:01": gr.Geraet(
+            "00:00:00:00:01:01", "192.168.171.98", True, "Shelly", "WLAN"
+        ),
+        "00:00:00:00:01:02": gr.Geraet(
+            "00:00:00:00:01:02", "192.168.173.31", True, "Mini-PC", "LAN"
+        ),
+    }
+    g = sm.Gedaechtnis()
+    s = sm.auswerten(g, roh(unifi_geraete=uni, weitere_router=True))
+    box = gr.aus_hostliste(HOSTLISTE)
+    assert set(s.geraete) == set(box) | set(uni)
+    assert s.unifi_macs == frozenset(uni)
+    assert s.online == sum(1 for x in box.values() if x.aktiv) + 2
+    assert "unifi_start" in {e.art for e in s.ereignisse}
+    # Befunde der Box sehen die UniFi-Geräte nicht (sonst „Adresse außerhalb des Heimnetzes“)
+    assert not any("192.168.171.98" in b.text for b in s.befunde)
+    weg = {k: replace(v, aktiv=False) for k, v in uni.items() if k.endswith("02")}
+    s2 = sm.auswerten(g, roh(t=T0 + 60, unifi_geraete={**uni, **weg}, weitere_router=True))
+    assert [e.art for e in s2.ereignisse if e.mac == "00:00:00:00:01:02"] == ["offline"]
+    g2 = sm.gedaechtnis_aus_dict(sm.gedaechtnis_als_dict(g))
+    assert g2.unifi_geraete == g.unifi_geraete
+    # ohne UniFi bleibt alles wie bisher
+    s3 = sm.auswerten(sm.Gedaechtnis(), roh())
+    assert s3.unifi_macs == frozenset() and set(s3.geraete) == set(box)
+
+
+def test_geraet_bei_box_und_unifi_nur_einmal_im_journal():
+    box = gr.aus_hostliste(HOSTLISTE)
+    mac, g0 = next(iter(box.items()))
+    uni = {mac: g0}
+    g = sm.Gedaechtnis()
+    sm.auswerten(g, roh(unifi_geraete=uni, weitere_router=True))
+    weg = {mac: replace(g0, aktiv=not g0.aktiv)}
+    hl = {**box, mac: replace(g0, aktiv=not g0.aktiv)}
+    s = sm.auswerten(g, roh(t=T0 + 60, geraete=hl, unifi_geraete=weg, weitere_router=True))
+    assert len([e for e in s.ereignisse if e.mac == mac and e.art in ("online", "offline")]) == 1

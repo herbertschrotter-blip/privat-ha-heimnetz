@@ -254,9 +254,14 @@ def _geraete_liste(
     for z in reversed(lz.datenbank.journal_lesen(ab_, grenze=20_000)):
         if z.ereignis.mac:
             je_mac.setdefault(z.ereignis.mac, []).append((z.t, z.ereignis))
+    uni = lz.abruf.unifi.clients if lz.abruf.unifi is not None else {}
+    beide = bool(
+        stand.unifi_macs
+    )  # mit UniFi bekommt jede Zeile eine Gruppe (Box-Geräte „FRITZ!Box“)
     liste: list[tuple[str, dict[str, Any]]] = []
     for mac, g in stand.geraete.items():
         ev = je_mac.get(mac, [])
+        c = uni.get(mac.upper()) if mac in stand.unifi_macs else None
         if not g.aktiv and not ev:
             continue
         arten = [(t, e.art) for t, e in ev]
@@ -283,9 +288,18 @@ def _geraete_liste(
                     "abbrueche": abbrueche,
                     "streifen": vl.streifen(vl.abschnitte(start, arten, ab_, jetzt), ab_, jetzt),
                     "verbindung": gr.verbindung(g.art, g.aktiv, baender.get(mac), g.vpn),
-                    "band": f"{wl.band_text(b, sprache_)} GHz" if (b := baender.get(mac)) else "",
+                    "band": f"{wl.band_text(b, sprache_)} GHz"
+                    if (b := baender.get(mac) or (c.band if c else None))
+                    else "",
                     "kat": art.kat,
                     "art_quelle": art.quelle,
+                    # UniFi Etappe 2: Netz (VLAN), Anschluss, Signal, feste IP, Herkunft
+                    "herkunft": uf.UNIFI if c else uf.FRITZ,
+                    "netz": uf.netz_text(c) if c else ("FRITZ!Box" if beide else ""),
+                    "anschluss": uf.anschluss(c, sprache_) if c else "",
+                    "uplink": (c.ap or c.switch) if c and c.aktiv else "",
+                    "balken": uf.balken(c.signal) if c else None,
+                    "fest": bool(c and c.fest),
                     # nur für die Netzkarte (geraete_daten lässt es weg): zuletzt online gegangen
                     "_seit": max((t_ for t_, a in arten if a == "online"), default=None),
                 },
@@ -328,7 +342,25 @@ def geraete_daten(
         "gruppen_art": ar.gruppen(
             ((x["kat"], x["aktiv"]) for x in liste), sprache_, lz.einstellungen.eigene
         ),
+        # UniFi Etappe 2: Gruppen nach Netz (VLAN) und nach Anschluss (Access Point / Switch), Hinweis der Box nur mit Box
+        "gruppen_netz": _gruppen_nach(liste, "netz") if stand.unifi_macs else [],
+        "gruppen_anschluss": _gruppen_nach(
+            [x | {"uplink": x["uplink"] or x["verbindung"]} for x in liste], "uplink"
+        )
+        if stand.unifi_macs
+        else [],
+        "box_hinweis": uf.FRITZ in lz.abruf.quellen and not stand.box_erreichbar,
+        "beide": bool(stand.unifi_macs) and uf.FRITZ in lz.abruf.quellen,
     }
+
+
+def _gruppen_nach(liste: list[dict[str, Any]], feld: str) -> list[dict[str, Any]]:
+    """Gruppen in der Reihenfolge der meisten Geräte; die FRITZ!Box zuletzt."""
+    zahl_: dict[str, list[bool]] = {}
+    for x in liste:
+        zahl_.setdefault(str(x.get(feld) or "–"), []).append(bool(x["aktiv"]))
+    namen = sorted(zahl_, key=lambda n: (n == "FRITZ!Box", -len(zahl_[n]), n))
+    return [{"name": n, "text": n, "online": sum(zahl_[n]), "gesamt": len(zahl_[n])} for n in namen]
 
 
 async def geraete(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
@@ -484,6 +516,52 @@ async def geraet(
         "kategorien": ar.kategorien(s, lz.einstellungen.eigene),
         # WU-0010: „🔔 Bei offline warnen“ – Ausnahme des Geräts und was seine Art sagt
         "warnen": {"wert": w.ausnahme(kennung), "gruppe": w.art_an(art.kat)},
+        "unifi": _unifi_geraet(lz, g.mac, s),
+    }
+
+
+def _unifi_geraet(lz: Laufzeit, mac: str, s: str) -> dict[str, Any] | None:
+    """UniFi Etappe 2 (Fenster 3.1 mit 1.3 Version 0.2): Netz, Anschluss, Signal, Zufriedenheit, Raten, Hersteller."""
+    u = lz.abruf.unifi
+    if (
+        u is None
+        or mac not in lz.abruf.data.unifi_macs
+        or (c := u.clients.get(mac.upper())) is None
+    ):
+        return None
+    if c.kabel:
+        anschluss = " · ".join(
+            x
+            for x in (
+                t("Kabel", s),
+                c.switch,
+                f"{t('Port', s)} {c.port}" if c.port is not None else "",
+                f"{c.link} Mbit/s" if c.link else "",
+            )
+            if x
+        )
+    else:
+        anschluss = " · ".join(
+            x
+            for x in (
+                f"WLAN „{c.ssid}“" if c.ssid else "WLAN",
+                c.ap,
+                f"{c.band} GHz" if c.band else "",
+                f"{t('Kanal', s)} {c.kanal}" if c.kanal else "",
+            )
+            if x
+        )
+    return {
+        "adresse": t("fest (UniFi)", s) if c.fest else "DHCP",
+        "netz": uf.netz_text(c),
+        "anschluss": anschluss if c.aktiv else t("nicht verbunden", s),
+        "signal": None if c.signal is None else f"{c.signal} dBm".replace("-", "−"),
+        "balken": uf.balken(c.signal),
+        "zufriedenheit": c.zufriedenheit,
+        "rate": None if c.rate_down is None else f"↓ {c.rate_down} · ↑ {c.rate_up} Mbit/s",
+        "hersteller": c.hersteller,
+        "seit": c.seit,
+        "zuletzt": c.zuletzt,
     }
 
 
@@ -1046,6 +1124,55 @@ async def internet(hass: HomeAssistant, lz: Laufzeit, tage: int) -> dict[str, An
         "glasfaser": await _faser_daten(hass, lz, s) if z.art == "glasfaser" else None,
         "kabel": _kabel_daten(lz, s) if z.art == "kabel" else None,
         "ersatz": await _ersatz_daten(hass, lz, z, s),
+        # UniFi Etappe 2 (1.4 Version 0.2): WANs, Verlauf, Wechsel; die Werte der Box nur, wenn eine da ist
+        "unifi": await _unifi_internet(hass, lz, tage, s),
+        "fritz": uf.FRITZ in lz.abruf.quellen,
+    }
+
+
+WAN_SCHRITT = {1: 3600, 7: 3 * 3600, 30: 12 * 3600}
+
+
+async def _unifi_internet(
+    hass: HomeAssistant, lz: Laufzeit, tage: int, s: str
+) -> dict[str, Any] | None:
+    u = lz.abruf.unifi
+    if u is None:
+        return None
+    jetzt = _jetzt()
+    von = jetzt - tage * TAG_S
+
+    def lesen() -> tuple[list[Any], list[dict[str, Any]]]:
+        return lz.datenbank.wan_lesen(von), _journal_art(lz, "wan", jetzt - 30 * TAG_S)
+
+    zeilen, wechsel = await hass.async_add_executor_job(lesen)
+    v = uf.verlauf(zeilen, von, jetzt, WAN_SCHRITT.get(tage, 3600))
+    return {
+        "gateway": u.name,
+        "wans": [
+            {
+                "name": d.wan.name,
+                "rolle": t("Primär", s) if d.primaer else t("Reserve", s),
+                "aktiv": d.wan.aktiv,
+                "zustand": ("" if d.wan.aktiv and d.primaer else "amber" if d.wan.aktiv else "")
+                if d.wan.angeschlossen and d.wan.online is not False
+                else ("rot" if d.primaer else "grau"),
+                "angeschlossen": d.wan.angeschlossen,
+                "online": d.wan.online,
+                "link": uf.mbit_text(d.wan.speed, s) if d.wan.speed else None,
+                "typ": d.typ,
+                "anbieter": d.anbieter,
+                "verfuegbar": d.wan.verfuegbar,
+                "down": d.down,
+                "up": d.up,
+                "anschluss": d.anschluss,
+                "ziele": [{"ziel": z, "ms": ms} for z, ms in d.ziele],
+            }
+            for d in u.wan_detail
+        ],
+        "reserve_da": len(u.wans) > 1,
+        "verlauf": v | {"von": von, "bis": jetzt},
+        "wechsel": wechsel,
     }
 
 
@@ -1081,8 +1208,14 @@ async def wlan(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
     jetzt, s = _jetzt(), sprache(hass)
     wechsel = await hass.async_add_executor_job(_journal_art, lz, "wlan_kanal", jetzt - 7 * TAG_S)
     grenze = lz.einstellungen.wert.wlan_schwach
+    uni = _unifi_wlan(lz, s)
     if w is None:
-        return {"verfuegbar": False, "kanalwechsel": wechsel, "schwach_unter": grenze}
+        return {
+            "verfuegbar": False,
+            "kanalwechsel": wechsel,
+            "schwach_unter": grenze,
+            "unifi": uni,
+        }
 
     def name(mac: str) -> str:
         g = stand.geraete.get(mac)
@@ -1146,6 +1279,7 @@ async def wlan(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
         )
     geraete.sort(key=lambda x: (x["signal"] is None, x["signal"] or 0))
     return {
+        "unifi": uni,
         "verfuegbar": True,
         "befunde": befunde,
         "baender": [
@@ -1164,6 +1298,66 @@ async def wlan(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
 
 
 # ── Verbrauch ──
+UNIFI_SCHWACH_DBM = -75  # unter −75 dBm gilt ein WLAN-Gerät bei UniFi als schwach (1.3 Version 0.2)
+
+
+def _unifi_wlan(lz: Laufzeit, s: str) -> dict[str, Any] | None:
+    """UniFi Etappe 2 (1.3 Version 0.2, WLAN): Access Points, WLAN-Netze, Geräte mit schwachem Signal."""
+    u = lz.abruf.unifi
+    if u is None:
+        return None
+    schwach = sorted(
+        (
+            c
+            for c in u.clients.values()
+            if c.aktiv and c.signal is not None and c.signal < UNIFI_SCHWACH_DBM
+        ),
+        key=lambda c: c.signal or 0,
+    )
+    return {
+        "aps": [
+            {
+                "name": a.name,
+                "verbunden": a.verbunden,
+                "funk": [
+                    {
+                        "band": f"{f.band} GHz" if f.band else "",
+                        "kanal": f.kanal,
+                        "geraete": f.geraete,
+                        "auslastung": f.auslastung,
+                    }
+                    for f in a.funk
+                ],
+            }
+            for a in u.aps
+        ],
+        "netze": [
+            {"name": n.name, "netz": n.netz, "band": n.band, "geraete": n.geraete}
+            for n in u.wlan_netze
+        ],
+        "schwach": [
+            {
+                "id": vl.geraete_id(c.mac, lz.salz),
+                "name": ohne_mac(c.name),
+                "text": " · ".join(
+                    x
+                    for x in (
+                        c.ap,
+                        f"{c.band} GHz" if c.band else "",
+                        f"{c.signal} dBm".replace("-", "−"),
+                        t("Zufriedenheit {n} %", s, n=c.zufriedenheit)
+                        if c.zufriedenheit is not None
+                        else "",
+                    )
+                    if x
+                ),
+                "balken": uf.balken(c.signal),
+            }
+            for c in schwach
+        ],
+    }
+
+
 async def verbrauch(
     hass: HomeAssistant, lz: Laufzeit, tage: int, ganzer_monat: bool = True
 ) -> dict[str, Any]:
@@ -1451,6 +1645,12 @@ async def uebersicht(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
     }
 
 
+def _fritz_zahl(s: sm.Stand) -> tuple[int, int]:
+    """(online, bekannt) nur der Geräte der FRITZ!Box (die Liste enthält auch die von UniFi)."""
+    box = [g for mac, g in s.geraete.items() if mac not in s.unifi_macs]
+    return sum(1 for g in box if g.aktiv), len(box)
+
+
 def _lage_geraete(
     s: sm.Stand, stufen: list[str], fritz: bool, uni: uf.Stand | None
 ) -> dict[str, Any]:
@@ -1470,8 +1670,8 @@ def _lage_geraete(
         teile.append(
             {
                 "name": "FRITZ!Box",
-                "online": s.online if box else 0,
-                "bekannt": len(s.geraete),
+                "online": _fritz_zahl(s)[0] if box else 0,
+                "bekannt": _fritz_zahl(s)[1],
                 "fb": True,
             }
         )
@@ -1511,7 +1711,12 @@ def _fritz_kurz(leitung: dict[str, Any], s: sm.Stand, sp_: str) -> dict[str, Any
     teile = [
         f"{zugang['name']} {zugang['text']}".strip() if zugang["zustand"] else "",
         f"Internet {inet['text']}",
-        t("{an} / {n} Geräte", sp_, an=s.online if s.box_erreichbar else 0, n=len(s.geraete)),
+        t(
+            "{an} / {n} Geräte",
+            sp_,
+            an=_fritz_zahl(s)[0] if s.box_erreichbar else 0,
+            n=_fritz_zahl(s)[1],
+        ),
     ]
     zustand = "weg" if box["zustand"] == "weg" or inet["zustand"] == "weg" else box["zustand"]
     return {

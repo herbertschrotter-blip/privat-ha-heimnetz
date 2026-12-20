@@ -97,6 +97,8 @@ class Gedaechtnis:
     )  # schon einmal gelieferte Zusatzwerte (sinr_anker …)
     # WU-0010: je gesehene Geräte (Hardware-Adressen, älteste zuerst) für „neues Gerät“ der Warnungen; nie aufgeräumt
     bekannt: list[str] = field(default_factory=list)
+    # UniFi Etappe 2: Geräte im UniFi-Netz beim vorigen Abruf (None = UniFi noch nie gelesen)
+    unifi_geraete: dict[str, gr.Geraet] | None = None
 
     def langsam_faellig(self, jetzt: float) -> bool:
         return jetzt - self.langsam_t >= LANGSAM_S
@@ -135,6 +137,7 @@ class Rohdaten:
     # UniFi Etappe 1: ein weiterer Router (UniFi) ist da – Befunde, die nur die FRITZ!Box als einzigen Router kennen
     # (zweiter DHCP-Server, Gateway des Pi gewechselt), wären dann falsch
     weitere_router: bool = False
+    unifi_geraete: dict[str, gr.Geraet] | None = None  # UniFi Etappe 2: None = UniFi nicht da
 
 
 @dataclass(frozen=True)
@@ -174,6 +177,10 @@ class Stand:
     # WU-0009 Stufe 2: woher `mobil` kommt – „box“ oder „modem“ (vorgeschaltetes Gerät); dessen letzter Stand
     mobil_quelle: str = "box"
     modem: ve.Modemstand | None = None
+    unifi_macs: frozenset[str] = frozenset()  # UniFi Etappe 2: diese Geräte kommen von UniFi
+    fritz_da: bool = (
+        True  # zählt die FRITZ!Box (neben UniFi nur, wenn sie zuletzt antwortete; Abruf setzt es)
+    )
 
     @property
     def online(self) -> int:
@@ -227,6 +234,32 @@ def auswerten(g: Gedaechtnis, roh: Rohdaten) -> Stand:
             ereignisse += gr.abgleich(g.geraete, geraete, sprache)
         g.geraete = geraete
     box_erreichbar = roh.geraete is not None
+    unifi_macs: frozenset[str] = frozenset()
+    if roh.unifi_geraete is not None:
+        # UniFi Etappe 2: eigene Erinnerung, damit neue, verschwundene und wiederkommende Geräte ins Journal kommen
+        uneu = roh.unifi_geraete
+        # Geräte, die auch die Box meldet (Access Point hinter der Box), schreibt nur die Box ins Journal
+        nur = {k: v for k, v in uneu.items() if k not in (roh.geraete or {})}
+        if g.unifi_geraete is None:
+            ereignisse.append(
+                Ereignis(
+                    "unifi_start",
+                    INFO,
+                    t(
+                        "UniFi: {n} Geräte bekannt, {online} online",
+                        sprache,
+                        n=len(nur),
+                        online=sum(1 for x in nur.values() if x.aktiv),
+                    ),
+                )
+            )
+        else:
+            alt_nur = {k: v for k, v in g.unifi_geraete.items() if k not in (roh.geraete or {})}
+            ereignisse += gr.abgleich(alt_nur, nur, sprache)
+        g.unifi_geraete = uneu
+        unifi_macs = frozenset(uneu)
+    # Liste für Seite und Entitäten; Befunde der Box sehen nur deren Geräte (sonst wäre jedes UniFi-Netz „fremd“)
+    alle_geraete = {**(roh.unifi_geraete or {}), **geraete}  # kennen beide ein Gerät, gilt die Box
 
     if roh.ohne_mobilfunk:
         g.mobil_dienst = False
@@ -331,7 +364,7 @@ def auswerten(g: Gedaechtnis, roh: Rohdaten) -> Stand:
         box_erreichbar=box_erreichbar,
         gesamt=bf.gesamtstand(liste, box_erreichbar),
         befunde=tuple(liste),
-        geraete=geraete,
+        geraete=alle_geraete,
         lan=g.lan,
         pi=pi,
         dhcp=g.dhcp,
@@ -358,6 +391,7 @@ def auswerten(g: Gedaechtnis, roh: Rohdaten) -> Stand:
         faser_fehler_h=g.faser_fehler_h,
         mobil_quelle=quelle,
         modem=roh.modem,
+        unifi_macs=unifi_macs - set(roh.geraete or {}),
     )
 
 
@@ -434,6 +468,9 @@ def gedaechtnis_als_dict(g: Gedaechtnis) -> dict[str, Any]:
         "modem_mobil": g.modem_mobil,
         "modem_werte": g.modem_werte,
         "bekannt": g.bekannt,
+        "unifi_geraete": None
+        if g.unifi_geraete is None
+        else [asdict(x) for x in g.unifi_geraete.values()],
     }
 
 
@@ -476,4 +513,6 @@ def gedaechtnis_aus_dict(d: dict[str, Any]) -> Gedaechtnis:
     g.modem_mobil = bool(d.get("modem_mobil"))
     g.modem_werte = [str(k) for k in d.get("modem_werte") or [] if k in ve.ZUSATZWERTE]
     g.bekannt = [str(k) for k in d.get("bekannt") or [] if isinstance(k, str)]
+    if d.get("unifi_geraete") is not None:
+        g.unifi_geraete = {x["mac"]: gr.Geraet(**x) for x in d["unifi_geraete"]}
     return g

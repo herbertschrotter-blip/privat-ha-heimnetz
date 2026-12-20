@@ -405,6 +405,41 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
 .lb-herkunft { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
 .lb-herkunft i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--nk-gruen); }
 .lb-herkunft i.fb, .lb-pf-punkte i.fb { outline: 1.5px solid var(--ink2); outline-offset: 1px; }
+/* UniFi Etappe 2: Reiter Internet (1.4 Version 0.2) und Geräte (1.3 Version 0.2) */
+.ui-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ui-karte { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ui-karte.aus { opacity: .6; }
+.ui-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ui-kopf b { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.ui-rolle { font-size: 11px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--ink2); }
+.ui-gross { font-size: 26px; font-weight: 300; } .ui-gross small { font-size: 13px; color: var(--ink2); }
+.ui-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.ui-dl dt { color: var(--ink2); } .ui-dl dd { margin: 0; }
+.ui-ziele { display: flex; gap: 6px; flex-wrap: wrap; } .ui-ziele span { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: color-mix(in srgb, var(--ink2) 15%, transparent); }
+.ui-kurve { width: 100%; height: 90px; display: block; }
+.ui-band { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 1px; margin-top: 6px; }
+.ui-band i { flex: 1; background: var(--nk-gruen); } .ui-band i.weg { background: var(--rot); } .ui-band i.res { background: var(--amber); }
+.ui-band i.leer { background: color-mix(in srgb, var(--ink2) 20%, transparent); }
+.ui-fuss { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; }
+.ui-modus { font-size: 12px; margin: 0 2px 8px; }
+.ui-fritz > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
+.ui-fritz[open] > summary { margin-bottom: 10px; }
+.ui-sig { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; margin-left: 4px; vertical-align: -1px; }
+.ui-sig i { width: 3px; border-radius: 1px; background: color-mix(in srgb, var(--ink2) 35%, transparent); }
+.ui-sig i.an { background: currentColor; }
+.ui-sig i:nth-child(1){height:4px}.ui-sig i:nth-child(2){height:7px}.ui-sig i:nth-child(3){height:9px}.ui-sig i:nth-child(4){height:11px}
+.ui-fest { font-size: 11px; margin-left: 4px; }
+.ui-chip { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 8px; margin-left: 6px; vertical-align: 1px; background: color-mix(in srgb, var(--ink2) 18%, transparent); color: var(--ink2); font-weight: 600; }
+.ui-chip.fritz { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
+.ui-netz { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.ui-netz .chip { font-size: 12px; padding: 4px 11px; }
+.ui-netz .chip.on { background: rgba(255,255,255,.2); color: var(--ink); font-weight: 700; }
+.ui-ap { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--panel-rand); }
+.ui-ap:last-child { border-bottom: 0; }
+.ui-ap .rund { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--panel-rand); }
+.ui-ap small { color: var(--ink2); font-size: 12px; display: block; }
+.ui-last { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink2) 20%, transparent); overflow: hidden; margin: 4px 0 6px; max-width: 160px; }
+.ui-last i { display: block; height: 100%; background: var(--nk-gruen); } .ui-last i.amber { background: var(--amber); }
 .lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
 .lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }

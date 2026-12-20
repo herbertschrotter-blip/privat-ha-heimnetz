@@ -24,11 +24,16 @@ const FILTER = [['alle', merke('Alle')], ['online', 'Online'], ['offline', 'Offl
 const PUNKT = { an: ['', 'online'], aus: ['grau', 'offline'], neu: ['blau', merke('neu')], wackelt: ['amber', merke('wackelt')] };
 const ZU = 'WLAN, nicht verbunden'; // anfangs zugeklappt: feste Kennung der Gruppe (name); angezeigt wird ihr text
 const NACH = [['verb', merke('nach Verbindung')], ['art', merke('nach Art')]];
+// UniFi Etappe 2 (1.3 Version 0.2): nach Netz (VLAN), nach Anschluss (Access Point / Switch), nach Art
+const NACH_UNIFI = [['netz', merke('nach Netz')], ['anschluss', merke('nach Anschluss')], ['art', merke('nach Art')]];
+const GRUPPE = { verb: ['gruppen', (g) => g.verbindung], art: ['gruppen_art', (g) => g.kat], netz: ['gruppen_netz', (g) => g.netz],
+  anschluss: ['gruppen_anschluss', (g) => g.uplink || g.verbindung] };
 const SYMBOL = { LAN: '🔌', WLAN: '📶', Powerline: '⚡' };
 const WARNEN = [['gruppe', merke('wie Gruppe')], ['immer', merke('immer')], ['nie', merke('nie')]];
 const NEU = 'neu'; // Wert „＋ eigene Art …“ in der Auswahl (keine Art)
 
-function passt(g, filter, suche) {
+function passt(g, filter, suche, netz) {
+  if (netz && g.netz !== netz) return false;
   if (filter === 'online' && !g.aktiv) return false;
   if (filter === 'offline' && g.aktiv) return false;
   if (filter === 'auff' && !g.auffaellig) return false;
@@ -37,22 +42,29 @@ function passt(g, filter, suche) {
 
 export function geraete(p, d) {
   const o = p._opt.geraete;
-  const liste = d.geraete.filter((g) => passt(g, o.filter, o.suche));
-  const nachArt = o.nach === 'art';
+  const unifi = (d.gruppen_netz || []).length > 0;
+  const arten = unifi ? NACH_UNIFI : NACH;
+  const nach = arten.some(([k]) => k === o.nach) ? o.nach : arten[0][0];
+  const netze = unifi ? d.gruppen_netz : [];
+  const netz = netze.some((n) => n.name === o.netz) ? o.netz : '';
+  const liste = d.geraete.filter((g) => passt(g, o.filter, o.suche, netz));
+  const nachArt = nach === 'art';
+  const [feld, schluessel] = GRUPPE[nach];
   return html`<div class="glas-panel block">
     <div class="block-kopf"><h3>${t('Geräte im Heimnetz')}</h3><span class="leise">${t('{n} von {gesamt} online · letzte 24 h', { n: d.online, gesamt: d.bekannt })}</span></div>
-    <div class="leiste">${seg(tl(NACH), o.nach || 'verb', (v) => p.setze('geraete', { nach: v }, false))}</div>
+    <div class="leiste">${seg(tl(arten), nach, (v) => p.setze('geraete', { nach: v }, false))}</div>
+    ${netze.length > 1 ? html`<div class="ui-netz">${[['', t('Alle Netze')], ...netze.map((n) => [n.name, n.text])].map(([k, text]) => html`<button class="chip glas-panel ${k === netz ? 'on' : ''}" @click=${() => p.setze('geraete', { netz: k }, false)}>${text}</button>`)}</div>` : nothing}
     <div class="leiste">${seg(tl(FILTER), o.filter, (v) => p.setze('geraete', { filter: v }, false))}
       <input class="suche" placeholder=${t('Suchen (Name oder IP)')} .value=${o.suche} @input=${(e) => p.setze('geraete', { suche: e.target.value }, false)}></div>
-    ${!d.box_erreichbar ? html`<p class="fein">${t('Die FRITZ!Box antwortet nicht – die Liste zeigt den letzten bekannten Stand.')}</p>` : nothing}
-    ${liste.length ? (nachArt ? d.gruppen_art || [] : d.gruppen || []).map((gr) => gruppe(p, gr, liste.filter((g) => (nachArt ? g.kat : g.verbindung) === gr.name), nachArt))
+    ${(d.box_hinweis ?? !d.box_erreichbar) ? html`<p class="fein">${t('Die FRITZ!Box antwortet nicht – die Liste zeigt den letzten bekannten Stand.')}</p>` : nothing}
+    ${liste.length ? (d[feld] || []).map((gr) => gruppe(p, gr, liste.filter((g) => schluessel(g) === gr.name), nachArt, d.beide))
       : html`<div class="leer">${t('Kein Gerät passt.')}</div>`}
     <div class="gk-achse"><span></span><div class="achse"><span>${t('vor {n} h', { n: 24 })}</span><span>${t('jetzt')}</span></div></div>
     <p class="hinweis">${t('Punkt: grün online, grau offline, amber wackelt, blau neu. Streifen: grün = im Heimnetz, schraffiert = keine Aufzeichnung. Das WLAN-Band kennt die Box nur bei verbundenen Geräten. „🔐 VPN (WireGuard)“ sind Geräte, die sich von unterwegs über VPN mit deiner Box verbinden. Tippen öffnet den Verlauf.')}</p>
   </div>`;
 }
 
-function gruppe(p, gr, geraete, nachArt) {
+function gruppe(p, gr, geraete, nachArt, beide) {
   if (!geraete.length) return nothing;
   const zu = p._opt.geraete.zu || [ZU];
   const offen = !zu.includes(gr.name);
@@ -61,18 +73,20 @@ function gruppe(p, gr, geraete, nachArt) {
     p.setze('geraete', { zu: offen ? [...zu, gr.name] : zu.filter((n) => n !== gr.name) }, false);
   };
   return html`<details class="ggr" ?open=${offen}><summary @click=${umschalten}><span>${gr.text || gr.name}</span><span>${t('{n} von {gesamt} online', { n: gr.online, gesamt: gr.gesamt })} ${offen ? '▾' : '▸'}</span></summary>
-    ${offen ? geraete.map((g) => zeile(p, g, nachArt)) : nothing}</details>`;
+    ${offen ? geraete.map((g) => zeile(p, g, nachArt, beide)) : nothing}</details>`;
 }
 
-function zeile(p, g, nachArt) {
+const sig = (n) => (n == null ? nothing : html`<span class="ui-sig">${[1, 2, 3, 4].map((i) => html`<i class=${i <= n ? 'an' : ''}></i>`)}</span>`);
+
+function zeile(p, g, nachArt, beide) {
   const [farbe, schluessel] = PUNKT[g.einstufung] ?? ['grau', g.einstufung];
   const wort = t(schluessel);
-  // volle IP; nach Art zusätzlich die Verbindung, nach Verbindung nur das Band
-  const zusatz = nachArt ? g.band || g.art : g.band;
+  // volle IP; UniFi: Access Point und Signal bzw. Port und Link; Box: nach Art zusätzlich die Verbindung, sonst das Band
+  const zusatz = g.anschluss || (nachArt ? g.band || g.art : g.band);
   const auf = () => p.geraetOeffnen(g.id);
   return html`<div class="geraet gk" role="button" tabindex="0" aria-label=${`${g.name} · ${wort} – ${t('Verlauf öffnen')}`} @click=${auf} @keydown=${taste(auf)}>
     <span>${SYMBOL[g.art.split(' ')[0]] ?? '•'}</span>
-    <span class="n">${g.name}<small>${g.ip || '–'}${zusatz ? ` · ${zusatz}` : ''}</small></span>
+    <span class="n">${g.name}${g.fest ? html`<span class="ui-fest" title=${t('feste IP')}>📌</span>` : nothing}${beide ? html`<span class="ui-chip ${g.herkunft}">${g.herkunft === 'fritz' ? 'FRITZ!Box' : 'UniFi'}</span>` : nothing}<small>${g.ip || '–'}${zusatz ? ` · ${zusatz}` : ''}${g.anschluss ? sig(g.balken) : nothing}</small></span>
     ${streifen(g.streifen)}<span class="punkt ${farbe}" title=${wort} aria-label=${wort}></span></div>`;
 }
 
@@ -84,6 +98,7 @@ export function geraetBlatt(p, b) {
   return html`${kopf}
     <h3>${g.name}</h3>
     <div class="leise">${g.ip || '–'} · ${g.art} · ${t('Adresse {quelle}', { quelle: g.quelle })}${g.zufallsadresse ? ` · ${t('Zufalls-Adresse')}` : ''}${g.zuerst ? ` · ${t('zuerst gesehen {tag}', { tag: tag(g.zuerst) })}` : ''}</div>
+    ${g.unifi ? unifiDetail(g.unifi) : nothing}
     ${g.kategorien ? html`<div class="zeile ga-zeile"><span>${t('Art')} <span class="leise">· ${g.art_quelle}</span></span>${p.istAdmin
       ? html`<select class="ga-wahl" .value=${live(g.art_selbst ? g.kat : 'auto')} @change=${(e) => {
           if (e.target.value !== NEU) { p.geraetArt(g.id, e.target.value === 'auto' ? null : e.target.value); return; }
@@ -117,4 +132,18 @@ function warnZeile(p, g) {
   return html`<div class="zeile ga-zeile ga-warnen"><span>${t('🔔 Bei offline warnen')} <span class="leise">· ${unter}</span></span>${p.istAdmin
     ? seg(tl(WARNEN), w.wert, (v) => v !== w.wert && p.warnungGeraet(g.id, v))
     : html`<span class="leise">${wort}</span>`}</div>`;
+}
+
+/** UniFi Etappe 2 (1.3 Version 0.2): Netz, Anschluss, Signal, Zufriedenheit, Datenrate, Hersteller. */
+function unifiDetail(u) {
+  const zeilen = [
+    [t('Adresse'), u.adresse],
+    [t('Netz'), u.netz],
+    [t('Anschluss'), u.anschluss],
+    u.signal ? [t('Signal'), html`${u.signal}${sig(u.balken)}${u.zufriedenheit != null ? ` · ${t('WLAN-Zufriedenheit {n} %', { n: u.zufriedenheit })}` : ''}`] : null,
+    u.rate ? [t('Datenrate'), u.rate] : null,
+    u.hersteller ? [t('Hersteller'), u.hersteller] : null,
+    !u.seit && u.zuletzt ? [t('zuletzt gesehen'), zeit(u.zuletzt)] : null,
+  ].filter(Boolean);
+  return html`<dl class="ui-dl" style="margin:8px 0">${zeilen.map(([a, b]) => html`<dt>${a}</dt><dd>${b}</dd>`)}</dl>`;
 }

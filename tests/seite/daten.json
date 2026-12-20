@@ -1628,7 +1628,13 @@
     "verbindung": "WLAN 5 GHz",
     "band": "5 GHz",
     "kat": "medien",
-    "art_quelle": "Name"
+    "art_quelle": "Name",
+    "herkunft": "fritz",
+    "netz": "",
+    "anschluss": "",
+    "uplink": "",
+    "balken": null,
+    "fest": false
    },
    {
     "id": "db9488047558e3d8",
@@ -1692,7 +1698,13 @@
     "verbindung": "WLAN 2,4 GHz",
     "band": "2,4 GHz",
     "kat": "unbekannt",
-    "art_quelle": "nicht erkannt"
+    "art_quelle": "nicht erkannt",
+    "herkunft": "fritz",
+    "netz": "",
+    "anschluss": "",
+    "uplink": "",
+    "balken": null,
+    "fest": false
    },
    {
     "id": "31e31c7f6daaf847",
@@ -1756,7 +1768,13 @@
     "verbindung": "LAN",
     "band": "",
     "kat": "unbekannt",
-    "art_quelle": "nicht erkannt"
+    "art_quelle": "nicht erkannt",
+    "herkunft": "fritz",
+    "netz": "",
+    "anschluss": "",
+    "uplink": "",
+    "balken": null,
+    "fest": false
    },
    {
     "id": "772cb60af96f1ed2",
@@ -1820,7 +1838,13 @@
     "verbindung": "Sonstige",
     "band": "",
     "kat": "netz",
-    "art_quelle": "Name"
+    "art_quelle": "Name",
+    "herkunft": "fritz",
+    "netz": "",
+    "anschluss": "",
+    "uplink": "",
+    "balken": null,
+    "fest": false
    },
    {
     "id": "bad47ca27a468d57",
@@ -1884,7 +1908,13 @@
     "verbindung": "WLAN 2,4 GHz",
     "band": "2,4 GHz",
     "kat": "mobil",
-    "art_quelle": "Name"
+    "art_quelle": "Name",
+    "herkunft": "fritz",
+    "netz": "",
+    "anschluss": "",
+    "uplink": "",
+    "balken": null,
+    "fest": false
    }
   ],
   "gruppen": [
@@ -1938,7 +1968,11 @@
     "online": 2,
     "gesamt": 2
    }
-  ]
+  ],
+  "gruppen_netz": [],
+  "gruppen_anschluss": [],
+  "box_hinweis": false,
+  "beide": false
  },
  "mobilfunk": {
   "verfuegbar": true,
@@ -2101,7 +2135,8 @@
    }
   ],
   "kanalwechsel": [],
-  "schwach_unter": 40
+  "schwach_unter": 40,
+  "unifi": null
  },
  "verbrauch": {
   "verfuegbar": true,
@@ -2821,7 +2856,8 @@
   "warnen": {
    "wert": "immer",
    "gruppe": false
-  }
+  },
+  "unifi": null
  },
  "speedtest/kachel": {
   "tag": 3,
@@ -3149,7 +3185,9 @@
   "glasfaser": null,
   "kabel": null,
   "ersatz": null,
-  "vorgeschaltet": null
+  "vorgeschaltet": null,
+  "unifi": null,
+  "fritz": true
  },
  "zugang": {
   "art": "mobilfunk",
@@ -3253,7 +3291,9 @@
    "rsrp": -100,
    "technik": "5G-NSA"
   },
-  "vorgeschaltet": null
+  "vorgeschaltet": null,
+  "unifi": null,
+  "fritz": true
  },
  "internet_glasfaser": {
   "zugang": {
@@ -3302,7 +3342,9 @@
   },
   "kabel": null,
   "ersatz": null,
-  "vorgeschaltet": null
+  "vorgeschaltet": null,
+  "unifi": null,
+  "fritz": true
  },
  "internet_kabel": {
   "zugang": {
@@ -3329,7 +3371,9 @@
    "fehlt": "liefert die Schnittstelle der Box nicht"
   },
   "ersatz": null,
-  "vorgeschaltet": null
+  "vorgeschaltet": null,
+  "unifi": null,
+  "fritz": true
  },
  "internet_vorgeschaltet": {
   "zugang": {
@@ -3516,7 +3560,9 @@
   "dsl": null,
   "glasfaser": null,
   "kabel": null,
-  "ersatz": null
+  "ersatz": null,
+  "unifi": null,
+  "fritz": true
  },
  "zugang_vorgeschaltet": {
   "art": "extern",
