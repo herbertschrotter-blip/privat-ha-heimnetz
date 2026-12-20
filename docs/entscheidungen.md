@@ -716,6 +716,11 @@ nachgetragen.
   Hardware auf der Soll-IP gilt nicht als Treffer. Die Topologie baut Heimnetz aus den Uplinks der UniFi-Geräte und den
   Ports bzw. Access Points der Clients. Subnetz und DHCP-Bereich kommen aus dem Plan, weil „UniFi Network“ die Netze
   nicht lädt.
+- **Etappe 4 (0.44.0):** Verbrauch aus den Berichten der Anlage (`stat/report/daily.site`, `hourly.user`,
+  `daily.user`, `stat/sitedpi`) – per POST mit Zeitraum, das ist bei UniFi die lesende Abfrage; über `runtime_data.api`
+  von „UniFi Network“ (ein eigenes Anfrage-Objekt statt eines Imports von aiounifi), je Anfrage 5 min gemerkt. Tage
+  merkt sich Heimnetz in `wan_tag`. „Je App“ bleibt ein Hinweis, bis echte Daten der Datenverkehrserkennung vorliegen
+  (Namen der Apps liefert UniFi nur als Nummern – erst ansehen, dann bauen).
 - In Etappen, je mit Mockup: 1 Erkennung und Übersicht (0.41.0) · 2 Geräte und Internet · 3 Topologie mit VLANs und
   Abgleich mit dem IP-Plan (aus Herberts Excel, nur im HA-Speicher, nie im Repo, ohne Kennwörter) · 4 Verbrauch gesamt,
   je Gerät, je VLAN und je App (Datenverkehrserkennung in UniFi) · 5 Protokoll aus UniFi-Ereignissen und Befunde ·

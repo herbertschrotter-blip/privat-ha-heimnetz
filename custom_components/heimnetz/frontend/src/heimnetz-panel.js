@@ -294,8 +294,9 @@ export class HeimnetzPanel extends LitElement {
       case 'internet':
         return { tage: this._opt.mobilfunk.tage }; // Zeitraum des Mobilfunk-Verlaufs
       case 'mobilfunk':
-      case 'verbrauch':
         return { tage: o.tage };
+      case 'verbrauch':
+        return { tage: o.tage, zeitraum: o.zeitraum || 1 }; // UniFi: Zeitraum für je Gerät und je Netz
       case 'protokoll':
         return { art: o.art, nur_warnungen: o.nur_warnungen, suche: o.suche };
       default:

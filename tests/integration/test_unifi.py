@@ -121,7 +121,15 @@ async def test_nur_unifi(hass, eintrag, unifi, box, pi, hass_ws_client) -> None:
     assert _zustand(hass, eintrag, "gesamtstand") != "box_fehlt"
     u = await _uebersicht(hass, hass_ws_client)
     assert u["quellen"] == ["unifi"]
-    assert u["reiter"] == ["uebersicht", "speedtest", "geraete", "internet", "protokoll", "wol"]
+    assert u["reiter"] == [
+        "uebersicht",
+        "speedtest",
+        "geraete",
+        "internet",
+        "verbrauch",
+        "protokoll",
+        "wol",
+    ]
     assert [k["teil"] for k in u["leitung"]["knoten"]] == ["pi", "gateway", "zugang", "internet"]
     assert u["leitung"]["knoten"][1]["name"] == "Cloud Gateway Fiber"
     assert u["fritz_kurz"] is None and u["waechter"] is None
@@ -327,3 +335,55 @@ async def test_plan_setzen_nur_admin(
     client = await hass_ws_client(hass, hass_read_only_access_token)
     await client.send_json({"id": 1, "type": f"{DOMAIN}/plan/setzen", "plan": PLAN})
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_verbrauch_aus_unifi_berichten(hass, eintrag, unifi, box, pi, hass_ws_client) -> None:
+    """Etappe 4: ohne Box Tage und Kacheln aus daily.site (gemerkt in wan_tag), je Gerät aus hourly.user, DPI aus."""
+    from homeassistant.util import dt as dt_util
+
+    heute = int(dt_util.start_of_local_day().timestamp() * 1000)
+    anfragen: list[str] = []
+
+    async def request(anfrage):
+        anfragen.append(anfrage.path)
+        assert anfrage.method == "post"
+        assert anfrage.full_path("default", True) == f"/proxy/network/api/s/default{anfrage.path}"
+        if anfrage.path == "/stat/report/daily.site":
+            return {"data": [{"time": heute, "wan-rx_bytes": 3e9, "wan-tx_bytes": 1e9}]}
+        if anfrage.path == "/stat/report/hourly.user":
+            return {
+                "data": [
+                    {"user": "00:00:00:00:01:00", "time": heute, "tx_bytes": 2e9, "rx_bytes": 1e8},
+                    {"user": "00:00:00:00:0a:0a", "time": heute, "tx_bytes": 1e8, "rx_bytes": 0},
+                ]
+            }
+        if anfrage.path == "/stat/sitedpi":
+            return {"meta": {"rc": "error", "msg": "api.err.NoPermission"}, "data": []}
+        raise AssertionError(anfrage.path)
+
+    unifi.runtime_data.api.request = request
+    box.return_value = BoxDaten(fehler=["FRITZ!Box: Zeitüberschreitung"])
+    await _laden(hass, eintrag)
+    v = await _ws(hass, hass_ws_client, "verbrauch", tage=7, zeitraum=1)
+    assert v["verfuegbar"] is True and v["fritz"] is False
+    assert (v["kacheln"]["heute"]["down"], v["kacheln"]["heute"]["up"]) == (3.0, 1.0)
+    u = v["unifi"]
+    assert [(g["name"], g["down"], g["up"], bool(g["id"])) for g in u["geraete"]] == [
+        ("Mini-PC", 2.0, 0.1, True),
+        (
+            "früheres Gerät",
+            0.1,
+            0.0,
+            False,
+        ),  # nicht mehr in der Liste: kein Fenster, kein Name aus der Adresse
+    ]
+    assert u["netze"][0] == {"name": "Server", "vlan": 173, "gb": 2.1}
+    assert u["dpi"] is False  # Fehler der Anlage: wie aus, und gemerkt
+    assert eintrag.runtime_data.datenbank.wan_tage_lesen(0) == [(heute / 1000, 3.0, 1.0)]
+    # gemerkt: ein zweiter Aufruf fragt UniFi nicht noch einmal
+    n = len(anfragen)
+    await _ws(hass, hass_ws_client, "verbrauch", tage=7, zeitraum=1)
+    assert len(anfragen) == n
+    # Übersicht: „Heute“ aus UniFi
+    ue = await _ws(hass, hass_ws_client, "uebersicht")
+    assert ue["verbrauch_heute"]["down"] == 3.0

@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.44.0]
+
+**UniFi, Etappe 4** – Verbrauch (Mockup 1.5 Version 0.2, abgenommen am 20.12.2026):
+
+- Reiter **Verbrauch** auch mit UniFi: ohne FRITZ!Box kommen Kacheln und Balken je Tag aus den Tagesberichten des
+  Gateways (über alle WANs); Heimnetz merkt sich jeden Tag selbst (Tabelle `wan_tag`, 400 Tage), weil UniFi die
+  Berichte nur begrenzt aufhebt. Die Übersicht zeigt „Heute“ ebenso.
+- **Je Gerät** (Heute / 7 / 30 Tage, Chips je Netz, viele kleine Geräte eines Netzes als eine Zeile) und **je Netz**
+  aus den Berichten je Gerät; **je App** vorerst als Hinweis – die Liste kommt, sobald die Datenverkehrserkennung in
+  UniFi Daten liefert.
+- Heimnetz liest die Berichte nur, über die Verbindung von „UniFi Network“, und merkt sie sich 5 Minuten.
+
 ## [0.43.0]
 
 **UniFi, Etappe 3** – Topologie und IP-Plan (Mockup 1.13 Version 0.1, abgenommen am 20.12.2026):

@@ -3761,6 +3761,16 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
 .tp-zeile { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; cursor: pointer; }
 .tp-zeile small { display: block; color: var(--ink2); font-size: 11.5px; } .tp-zeile .r { text-align: right; font-size: 12px; }
 .tp-quelle { font-size: 12px; color: var(--ink2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* UniFi Etappe 4: Verbrauch (1.5 Version 0.2) */
+.vb-zeile { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; }
+.vb-zeile.klick { cursor: pointer; } .vb-zeile:last-child { border-bottom: 0; }
+.vb-zeile small { display: block; color: var(--ink2); font-size: 11.5px; }
+.vb-balken { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink2) 15%, transparent); overflow: hidden; display: flex; margin-top: 4px; }
+.vb-balken i { display: block; height: 100%; } .vb-balken i.d { background: var(--s1); } .vb-balken i.u { background: var(--s2); }
+.vb-wert { text-align: right; font-variant-numeric: tabular-nums; }
+.vb-netze { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; margin: 6px 0 6px; }
+.vb-netze i { display: block; height: 100%; }
+.vb-hinweis { font-size: 12.5px; color: var(--ink2); padding: 10px 12px; border: 1px dashed var(--panel-rand); border-radius: 12px; }
 .lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
 .lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }
@@ -4809,6 +4819,18 @@ var EN = {
   "Maus über einen Punkt: Name, IP, Anbindung · Tippen hebt den Weg hervor · Kreise = Anbindung, weiter draußen = schwächerer Empfang · Sektor = Art": "Hover a dot: name, IP, connection · tap highlights the path · rings = connection, further out = weaker signal · sector = type",
   "Die FRITZ!Box antwortet, das Internet nicht.": "The FRITZ!Box responds, the internet does not.",
   "Das Gateway antwortet, das Internet nicht.": "The gateway responds, the internet does not.",
+  "UniFi hebt Tagesberichte nur begrenzt auf – Heimnetz merkt sich jeden Tag selbst.": "UniFi keeps daily reports only for a while – Heimnetz keeps every day itself.",
+  "{name} ({n} Geräte)": "{name} ({n} devices)",
+  "Je Gerät": "Per device",
+  "{n} Geräte mit Verkehr": "{n} devices with traffic",
+  "UniFi liefert gerade keine Berichte je Gerät.": "UniFi currently delivers no per-device reports.",
+  "Noch kein Verkehr in diesem Zeitraum.": "No traffic in this period yet.",
+  "Je Netz": "Per network",
+  "Je App": "Per app",
+  "Die Datenverkehrserkennung von UniFi liefert Daten – die Liste je App kommt mit der nächsten Version von Heimnetz.": "UniFi's traffic identification delivers data – the per-app list comes with the next version of Heimnetz.",
+  "In UniFi ist die Datenverkehrserkennung aus. Schalte sie ein (Einstellungen → CyberSecure bzw. Datenverkehr → „Traffic Identification“), dann zeigt Heimnetz hier, welche Apps wie viel verbrauchen – nach ein paar Stunden.": "Traffic identification is off in UniFi. Turn it on (Settings → CyberSecure or Traffic → “Traffic Identification”), and after a few hours Heimnetz shows here which apps use how much.",
+  "Verbrauch über WAN": "Usage over WAN",
+  "+ {n} weitere": "+ {n} more",
   "Sternkarte der FRITZ!Box ›": "Star map of the FRITZ!Box ›",
   "Plan": "Plan",
   "Abweichungen": "Deviations",
@@ -7968,9 +7990,11 @@ var W2 = 600;
 var H3 = 160;
 function verbrauch(p4, d3) {
   const o7 = p4._opt.verbrauch;
-  if (!d3.verfuegbar) {
+  const uni = d3.unifi;
+  if (!d3.verfuegbar && !uni) {
     return b2`<div class="glas-panel block"><div class="leer">${t3("Keine Zähler von FRITZ!Box Tools gefunden („GB empfangen/gesendet“).")}</div></div>`;
   }
+  if (!d3.verfuegbar) return unifiTeile(p4, uni);
   const k2 = d3.kacheln;
   const tage = d3.tage;
   const max = Math.max(0.1, ...tage.map((x2) => x2.down + x2.up)) * 1.1;
@@ -7992,15 +8016,42 @@ function verbrauch(p4, d3) {
       ${kachel(t3("Davon Speedtests"), b2`${zahl(k2.speedtest, 1)}<small> GB</small>`, t3("geschätzt"))}
     </div>` : A}
     <div class="glas-panel block">
-      <div class="block-kopf"><h3>${t3("Datenverbrauch der ganzen Box")}</h3>${seg([[7, t3("{n} Tage", { n: 7 })], [30, t3("{n} Tage", { n: 30 })]], o7.tage, (v2) => p4.setze("verbrauch", { tage: v2 }))}</div>
+      <div class="block-kopf"><h3>${uni && !d3.fritz ? t3("Verbrauch über WAN") : t3("Datenverbrauch der ganzen Box")}</h3>${seg([[7, t3("{n} Tage", { n: 7 })], [30, t3("{n} Tage", { n: 30 })]], o7.tage, (v2) => p4.setze("verbrauch", { tage: v2 }))}</div>
       <svg class="dia" viewBox="-30 -6 ${W2 + 36} ${H3 + 24}">
         ${[0, 0.25, 0.5, 0.75, 1].map((f3) => w`<line class="gitter" x1="0" x2=${W2} y1=${H3 - f3 * H3} y2=${H3 - f3 * H3}></line><text x="-4" y=${H3 - f3 * H3 + 3} text-anchor="end">${zahl(f3 * max)}</text>`)}
         ${balken2}
         ${w`<text x="0" y=${H3 + 16}>${t3("vor {n} Tagen", { n: tage.length - 1 })}</text><text x=${W2} y=${H3 + 16} text-anchor="end">${t3("heute")}</text>`}
       </svg>
       <div class="legende"><span><i style="background:var(--s1)"></i>Download</span><span><i style="background:var(--s2)"></i>Upload</span><span><i style="background:var(--s4)"></i>${t3("davon Speedtests")}</span><span>${t3("GB je Tag")}</span></div>
-      <p class="hinweis">${t3("Die FRITZ!Box zählt nur gesamt, nicht je Gerät.")}</p>
-    </div>`;
+      <p class="hinweis">${uni ? t3("UniFi hebt Tagesberichte nur begrenzt auf – Heimnetz merkt sich jeden Tag selbst.") : t3("Die FRITZ!Box zählt nur gesamt, nicht je Gerät.")}</p>
+    </div>
+    ${uni ? unifiTeile(p4, uni) : A}`;
+}
+var FARBE2 = ["var(--blau)", "#bf5af2", "var(--amber)", "var(--nk-gruen)", "var(--s5)", "var(--ink2)"];
+function unifiTeile(p4, u3) {
+  const o7 = p4._opt.verbrauch;
+  const netz = (u3.netze || []).some((n4) => n4.name === o7.netz) ? o7.netz : "";
+  const liste2 = u3.geraete.filter((g2) => !netz || (g2.netz.split(" · ")[0] || "–") === netz);
+  const max = Math.max(1e-3, ...liste2.map((g2) => g2.down + g2.up));
+  const summe = (u3.netze || []).reduce((a3, n4) => a3 + n4.gb, 0) || 1;
+  const wann = { 1: t3("heute"), 7: t3("{n} Tage", { n: 7 }), 30: t3("{n} Tage", { n: 30 }) }[u3.zeitraum];
+  const zeile3 = (g2) => b2`<div class="vb-zeile ${g2.id ? "klick" : ""}" @click=${() => g2.id && p4.geraetOeffnen(g2.id)}>
+    <span>${g2.anzahl > 1 ? "🔌" : g2.kabel ? "🖧" : "📶"}</span>
+    <span>${g2.anzahl > 1 ? t3("{name} ({n} Geräte)", { name: g2.name, n: g2.anzahl }) : g2.name}<small>${g2.netz || "–"}</small>
+      <div class="vb-balken"><i class="d" style="width:${g2.down / max * 100}%"></i><i class="u" style="width:${g2.up / max * 100}%"></i></div></span>
+    <span class="vb-wert">${zahl(g2.down + g2.up, 1)} GB<small>↓ ${zahl(g2.down, 1)} · ↑ ${zahl(g2.up, 1)}</small></span></div>`;
+  return b2`<div class="leiste">${seg([[1, t3("Heute")], [7, t3("{n} Tage", { n: 7 })], [30, t3("{n} Tage", { n: 30 })]], u3.zeitraum, (v2) => p4.setze("verbrauch", { zeitraum: v2 }))}</div>
+    <div class="glas-panel block">
+      <div class="block-kopf"><h3>${t3("Je Gerät")}</h3><span class="leise">${wann} · ${t3("{n} Geräte mit Verkehr", { n: u3.geraete.reduce((a3, g2) => a3 + g2.anzahl, 0) })}</span></div>
+      ${(u3.netze || []).length > 1 ? b2`<div class="ui-netz">${[["", t3("Alle Netze")], ...u3.netze.map((n4) => [n4.name, n4.vlan ? `${n4.name} · ${n4.vlan}` : n4.name])].map(([k2, text]) => b2`<button class="chip glas-panel ${k2 === netz ? "on" : ""}" @click=${() => p4.setze("verbrauch", { netz: k2 }, false)}>${text}</button>`)}</div>` : A}
+      ${!u3.lesbar ? b2`<div class="leer">${t3("UniFi liefert gerade keine Berichte je Gerät.")}</div>` : liste2.length ? liste2.slice(0, 25).map(zeile3) : b2`<div class="leer">${t3("Noch kein Verkehr in diesem Zeitraum.")}</div>`}
+      ${liste2.length > 25 ? b2`<div class="leise" style="font-size:12px;padding:6px 2px">${t3("+ {n} weitere", { n: liste2.length - 25 })}</div>` : A}
+    </div>
+    ${(u3.netze || []).length ? b2`<div class="glas-panel block"><div class="block-kopf"><h3>${t3("Je Netz")}</h3><span class="leise">${wann}</span></div>
+      <div class="vb-netze">${u3.netze.map((n4, i7) => b2`<i style="width:${n4.gb / summe * 100}%;background:${FARBE2[i7 % FARBE2.length]}"></i>`)}</div>
+      <div class="legende">${u3.netze.map((n4, i7) => b2`<span><i style="background:${FARBE2[i7 % FARBE2.length]}"></i>${n4.name} ${zahl(n4.gb, 1)} GB</span>`)}</div></div>` : A}
+    <div class="glas-panel block"><div class="block-kopf"><h3>${t3("Je App")}</h3></div>
+      <div class="vb-hinweis">${u3.dpi ? t3("Die Datenverkehrserkennung von UniFi liefert Daten – die Liste je App kommt mit der nächsten Version von Heimnetz.") : t3("In UniFi ist die Datenverkehrserkennung aus. Schalte sie ein (Einstellungen → CyberSecure bzw. Datenverkehr → „Traffic Identification“), dann zeigt Heimnetz hier, welche Apps wie viel verbrauchen – nach ein paar Stunden.")}</div></div>`;
 }
 
 // src/ansichten/protokoll.js
@@ -8443,7 +8494,7 @@ function wolBlatt(p4) {
 }
 
 // src/heimnetz-panel.js
-var VERSION = true ? "0.43.0" : "entwicklung";
+var VERSION = true ? "0.44.0" : "entwicklung";
 var REITER = [
   ["uebersicht", merke("Übersicht")],
   ["speedtest", merke("Speedtest")],
@@ -8706,8 +8757,10 @@ var HeimnetzPanel = class extends i4 {
         return { tage: this._opt.mobilfunk.tage };
       // Zeitraum des Mobilfunk-Verlaufs
       case "mobilfunk":
-      case "verbrauch":
         return { tage: o7.tage };
+      case "verbrauch":
+        return { tage: o7.tage, zeitraum: o7.zeitraum || 1 };
+      // UniFi: Zeitraum für je Gerät und je Netz
       case "protokoll":
         return { art: o7.art, nur_warnungen: o7.nur_warnungen, suche: o7.suche };
       default:

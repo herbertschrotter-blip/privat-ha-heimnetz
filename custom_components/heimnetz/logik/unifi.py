@@ -40,8 +40,8 @@ REITER_ALLE = (
 )
 REITER_IMMER = ("uebersicht", "speedtest", "protokoll")
 REITER_FRITZ = REITER_ALLE
-# Verbrauch liest noch nur die FRITZ!Box (mit UniFi ab Etappe 4), der Wächter ebenso (Etappe 6).
-REITER_UNIFI = ("uebersicht", "speedtest", "geraete", "internet", "protokoll", "wol")
+# Der Wächter liest noch nur die FRITZ!Box (für UniFi offen, Etappe 6).
+REITER_UNIFI = ("uebersicht", "speedtest", "geraete", "internet", "verbrauch", "protokoll", "wol")
 
 
 @dataclass(frozen=True)
@@ -763,3 +763,110 @@ def topologie(devices: Sequence[Mapping[str, Any]], cl: Mapping[str, Client]) ->
         )
 
     return knoten(gw, None, None, 0)
+
+
+# ── Etappe 4: Verbrauch aus den Berichten der UniFi-Anlage (stat/report) ──
+GB = 1e9
+
+
+def _sek(ms: Any) -> float | None:
+    return float(ms) / 1000 if isinstance(ms, (int, float)) else None
+
+
+def site_tage(
+    zeilen: Sequence[Mapping[str, Any]],
+) -> list[tuple[float, float, float]]:
+    """Tagesbericht des Gateways (daily.site) → (Tagesbeginn in s, ↓ GB, ↑ GB) über alle WANs."""
+    out = []
+    for z in zeilen:
+        t = _sek(z.get("time"))
+        if t is None:
+            continue
+        down = sum(float(z.get(f"{w}-rx_bytes") or 0) for w in ("wan", "wan2"))
+        up = sum(float(z.get(f"{w}-tx_bytes") or 0) for w in ("wan", "wan2"))
+        out.append((t, round(down / GB, 3), round(up / GB, 3)))
+    return out
+
+
+@dataclass(frozen=True)
+class Verbrauch:
+    mac: str
+    name: str
+    netz: str
+    vlan: int | None
+    kabel: bool
+    down: float  # GB
+    up: float
+    anzahl: int = 1  # > 1: zusammengefasste Zeile („Smart Home (29 Geräte)“)
+
+
+def je_geraet(zeilen: Sequence[Mapping[str, Any]], cl: Mapping[str, Client]) -> list[Verbrauch]:
+    """Berichte je Gerät (hourly.user / daily.user) über den Zeitraum summiert, größter zuerst. UniFi zählt aus Sicht
+    des Netzes: tx_bytes = zum Gerät (↓), rx_bytes = vom Gerät (↑)."""
+    summe: dict[str, list[float]] = {}
+    for z in zeilen:
+        mac = _mac(z.get("user") or z.get("mac"))
+        if not mac:
+            continue
+        s = summe.setdefault(mac, [0.0, 0.0])
+        s[0] += float(z.get("tx_bytes") or 0)
+        s[1] += float(z.get("rx_bytes") or 0)
+    out = []
+    for mac, (d, u) in summe.items():
+        if d + u <= 0:
+            continue
+        c = cl.get(mac)
+        out.append(
+            Verbrauch(
+                mac=mac,
+                name=c.name if c else mac,
+                netz=netz_text(c) if c else "",
+                vlan=c.vlan if c else None,
+                kabel=bool(c and c.kabel),
+                down=round(d / GB, 3),
+                up=round(u / GB, 3),
+            )
+        )
+    return sorted(out, key=lambda v: -(v.down + v.up))
+
+
+def zusammenfassen(
+    liste: Sequence[Verbrauch], anteil: float = 0.01, ab: int = 5
+) -> list[Verbrauch]:
+    """Viele kleine Geräte eines Netzes (je unter `anteil` vom Ganzen, mindestens `ab` Stück) als eine Zeile."""
+    gesamt = sum(v.down + v.up for v in liste) or 1.0
+    klein: dict[str, list[Verbrauch]] = {}
+    for v in liste:
+        if v.netz and (v.down + v.up) / gesamt < anteil:
+            klein.setdefault(v.netz, []).append(v)
+    zusammen = {n: g for n, g in klein.items() if len(g) >= ab}
+    raus = {v.mac for g in zusammen.values() for v in g}
+    out = [v for v in liste if v.mac not in raus]
+    for n, g in zusammen.items():
+        out.append(
+            Verbrauch(
+                mac="",
+                name=n.split(" · ")[0],
+                netz=n,
+                vlan=g[0].vlan,
+                kabel=False,
+                down=round(sum(v.down for v in g), 3),
+                up=round(sum(v.up for v in g), 3),
+                anzahl=len(g),
+            )
+        )
+    return sorted(out, key=lambda v: -(v.down + v.up))
+
+
+def je_netz(liste: Sequence[Verbrauch]) -> list[tuple[str, int | None, float]]:
+    """(Netz, VLAN, GB) größter zuerst."""
+    s: dict[str, list[Any]] = {}
+    for v in liste:
+        n = s.setdefault(v.netz.split(" · ")[0] or "–", [v.vlan, 0.0])
+        n[1] += v.down + v.up
+    return sorted(((n, x[0], round(x[1], 3)) for n, x in s.items()), key=lambda x: -x[2])
+
+
+def dpi_an(zeilen: Sequence[Mapping[str, Any]]) -> bool:
+    """Liefert die Datenverkehrserkennung Daten (sitedpi by_app)?"""
+    return any(isinstance(z, Mapping) and z.get("by_app") for z in zeilen)

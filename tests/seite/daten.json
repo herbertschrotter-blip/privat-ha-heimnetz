@@ -2333,7 +2333,9 @@
    "monat": 0.0,
    "schnitt": 0.0,
    "speedtest": 2.6
-  }
+  },
+  "fritz": true,
+  "unifi": null
  },
  "protokoll": {
   "art": "journal",

@@ -92,6 +92,7 @@ def test_reiter_je_router() -> None:
         "speedtest",
         "geraete",
         "internet",
+        "verbrauch",
         "protokoll",
         "wol",
     ]
@@ -447,3 +448,45 @@ def test_topologie() -> None:
     eins = gw(mac="00:00:00:00:00:01", uplink={"uplink_mac": "00:00:00:00:00:02"})
     zwei = SW_ROH | {"mac": "00:00:00:00:00:02", "uplink": {"uplink_mac": "00:00:00:00:00:01"}}
     assert uf.topologie([eins, zwei], {}) is not None
+
+
+def test_verbrauch_aus_berichten() -> None:
+    tage = uf.site_tage(
+        [
+            {"time": 86_400_000, "wan-rx_bytes": 2e9, "wan-tx_bytes": 1e9, "wan2-rx_bytes": 0.5e9},
+            {"wan-rx_bytes": 1},  # ohne Zeit: weg
+        ]
+    )
+    assert tage == [(86_400.0, 2.5, 1.0)]
+    cl = uf.client_liste([WLAN_CLIENT, KABEL_CLIENT], [], [AP_ROH, SW_ROH], 0)
+    w, k = "00:00:00:00:01:01".upper(), "00:00:00:00:01:02".upper()
+    zeilen = [
+        {"user": w, "time": 1, "tx_bytes": 3e9, "rx_bytes": 1e9},  # tx = zum Gerät (↓)
+        {"user": w, "time": 2, "tx_bytes": 1e9, "rx_bytes": 0},
+        {"user": k, "time": 1, "tx_bytes": 0.5e9, "rx_bytes": 0.1e9},
+        {"user": "00:00:00:00:09:09", "time": 1, "tx_bytes": 0, "rx_bytes": 0},  # ohne Verkehr: weg
+    ]
+    g = uf.je_geraet(zeilen, cl)
+    assert [(v.name, v.down, v.up, v.netz) for v in g] == [
+        ("EG-SZ1-1PM-98", 4.0, 1.0, "Smart Home · VLAN 171"),
+        ("Mini-PC", 0.5, 0.1, "Server · VLAN 173"),
+    ]
+    assert uf.je_netz(g) == [("Smart Home", 171, 5.0), ("Server", 173, 0.6)]
+    # viele kleine Geräte eines Netzes werden eine Zeile
+    klein = [
+        uf.Verbrauch(f"M{i}", f"Shelly {i}", "Smart Home · VLAN 171", 171, False, 0.001, 0.001)
+        for i in range(6)
+    ]
+    gross = uf.Verbrauch("TV", "Fernseher", "Default", None, True, 10.0, 0.2)
+    z = uf.zusammenfassen([gross, *klein])
+    assert [(v.name, v.anzahl) for v in z] == [("Fernseher", 1), ("Smart Home", 6)]
+    assert z[1].down == 0.006
+    assert uf.zusammenfassen([gross, *klein[:3]]) == [
+        gross,
+        *klein[:3],
+    ]  # unter 5 Stück bleiben sie einzeln
+    assert (
+        uf.dpi_an([{"by_app": [{"app": 1}]}])
+        and not uf.dpi_an([{"by_app": []}])
+        and not uf.dpi_an([])
+    )

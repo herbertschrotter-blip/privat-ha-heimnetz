@@ -21,6 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from . import abfragen as ab
+from . import unifi as unifi_ha
 from .const import CONF_MODEM_KENNWORT, sprache
 from .logik import arten as ar
 from .logik import auswertung as aw
@@ -1380,18 +1381,36 @@ def _unifi_wlan(lz: Laufzeit, s: str) -> dict[str, Any] | None:
 
 
 async def verbrauch(
-    hass: HomeAssistant, lz: Laufzeit, tage: int, ganzer_monat: bool = True
+    hass: HomeAssistant,
+    lz: Laufzeit,
+    tage: int,
+    ganzer_monat: bool = True,
+    zeitraum: int = 1,
 ) -> dict[str, Any]:
-    """`ganzer_monat`: so weit zurück lesen, dass Woche und Monat stimmen (die Übersicht braucht nur heute)."""
+    """`ganzer_monat`: so weit zurück lesen, dass Woche und Monat stimmen (die Übersicht braucht nur heute).
+    UniFi Etappe 4: ohne FRITZ!Box kommen Tage und Kacheln aus den Tagesberichten des Gateways; mit UniFi dazu je
+    Gerät, je Netz und der Stand der Datenverkehrserkennung (`zeitraum`: 1, 7 oder 30 Tage)."""
     jetzt = _jetzt()
     anzahl = max(tage, dt_util.now().day) if ganzer_monat else tage
-    ids = ab.fritz_zaehler(hass, lz.abruf.fritz_eintrag)
     start = dt_util.start_of_local_day() - timedelta(days=anzahl - 1)
-    stat = await ab.statistik(hass, ids.values(), start, dt_util.utcnow(), "day", "change")
     messungen = await hass.async_add_executor_job(lz.datenbank.messungen_lesen, start.timestamp())
+    uni = lz.abruf.unifi is not None
+    fritz = uf.FRITZ in lz.abruf.quellen
+    ids = ab.fritz_zaehler(hass, lz.abruf.fritz_eintrag) if fritz or not uni else {}
+    if ids or not uni:
+        # FRITZ!Box mit Zählern (FRITZ!Box Tools); neben UniFi bleibt sie die Quelle, solange sie zählt
+        stat = await ab.statistik(hass, ids.values(), start, dt_util.utcnow(), "day", "change")
+        down, up = stat.get(ids.get("down", ""), []), stat.get(ids.get("up", ""), [])
+        verfuegbar = bool(ids)
+        fritz = bool(ids)
+    else:
+        site = await _unifi_tage(hass, lz, start.timestamp(), jetzt)
+        down = [(t, d) for t, d, _ in site]
+        up = [(t, u) for t, _, u in site]
+        verfuegbar = bool(site)
     alle = vb.tage(
-        stat.get(ids.get("down", ""), []),
-        stat.get(ids.get("up", ""), []),
+        down,
+        up,
         aw.aus_messungen(messungen),
         jetzt,
         anzahl,
@@ -1399,7 +1418,11 @@ async def verbrauch(
     )
     k = vb.kacheln(alle, tage)
     return {
-        "verfuegbar": bool(ids),
+        "verfuegbar": verfuegbar,
+        "fritz": fritz,
+        "unifi": await _unifi_verbrauch(hass, lz, zeitraum, jetzt)
+        if uni and ganzer_monat
+        else None,
         "tage": [
             {"tag": t.tag.isoformat(), "down": t.down, "up": t.up, "speedtest": t.speedtest}
             for t in alle[-tage:]
@@ -1413,6 +1436,70 @@ async def verbrauch(
             "schnitt": k.schnitt,
             "speedtest": k.speedtest,
         },
+    }
+
+
+async def _unifi_tage(
+    hass: HomeAssistant, lz: Laufzeit, ab_: float, jetzt: float
+) -> list[tuple[float, float, float]]:
+    """Tagesberichte des Gateways lesen, in der eigenen Tabelle merken und aus ihr liefern (so bleiben auch Tage, die
+    UniFi schon gelöscht hat)."""
+    zeilen = await unifi_ha.bericht(
+        hass,
+        "/stat/report/daily.site",
+        {
+            "attrs": ["time", "wan-rx_bytes", "wan-tx_bytes", "wan2-rx_bytes", "wan2-tx_bytes"],
+            "start": int(ab_ * 1000),
+            "end": int(jetzt * 1000),
+        },
+        jetzt,
+    )
+    db = lz.datenbank
+    if zeilen:
+        await hass.async_add_executor_job(db.wan_tage_schreiben, uf.site_tage(zeilen))
+    return await hass.async_add_executor_job(db.wan_tage_lesen, ab_)
+
+
+async def _unifi_verbrauch(
+    hass: HomeAssistant, lz: Laufzeit, zeitraum: int, jetzt: float
+) -> dict[str, Any]:
+    """Je Gerät (hourly.user für heute, sonst daily.user), je Netz, Stand der Datenverkehrserkennung."""
+    u = lz.abruf.unifi
+    cl = u.clients if u is not None else {}
+    ab_ = (dt_util.start_of_local_day() - timedelta(days=zeitraum - 1)).timestamp()  # Kalendertage
+    zeilen = await unifi_ha.bericht(
+        hass,
+        "/stat/report/hourly.user" if zeitraum == 1 else "/stat/report/daily.user",
+        {
+            "attrs": ["time", "rx_bytes", "tx_bytes"],
+            "start": int(ab_ * 1000),
+            "end": int(jetzt * 1000),
+        },
+        jetzt,
+    )
+    dpi = await unifi_ha.bericht(hass, "/stat/sitedpi", {"type": "by_app"}, jetzt)
+    liste = uf.zusammenfassen(uf.je_geraet(zeilen or [], cl))
+    return {
+        "zeitraum": zeitraum,
+        "lesbar": zeilen is not None,
+        "geraete": [
+            {
+                # nur Geräte, die Heimnetz kennt, lassen sich öffnen; frühere ohne Namen als solche benannt
+                "id": vl.geraete_id(v.mac, lz.salz) if v.mac and v.mac in cl else None,
+                "name": ohne_mac(v.name)
+                if not v.mac or v.mac in cl
+                else t("früheres Gerät", sprache(hass)),
+                "netz": v.netz,
+                "vlan": v.vlan,
+                "kabel": v.kabel,
+                "down": v.down,
+                "up": v.up,
+                "anzahl": v.anzahl,
+            }
+            for v in liste
+        ],
+        "netze": [{"name": n, "vlan": vlan, "gb": gb} for n, vlan, gb in uf.je_netz(liste)],
+        "dpi": uf.dpi_an(dpi or []),
     }
 
 

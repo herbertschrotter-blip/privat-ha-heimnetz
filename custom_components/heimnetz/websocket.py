@@ -333,14 +333,21 @@ async def _wlan(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/verbrauch", vol.Optional("tage", default=30): vol.In((7, 30))}
+    {
+        vol.Required("type"): f"{DOMAIN}/verbrauch",
+        vol.Optional("tage", default=30): vol.In((7, 30)),
+        vol.Optional("zeitraum", default=1): vol.In((1, 7, 30)),  # UniFi: je Gerät und je Netz
+    }
 )
 @websocket_api.async_response
 async def _verbrauch(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     if lz := _laufzeit(hass, connection, msg):
-        connection.send_result(msg["id"], await ansichten.verbrauch(hass, lz, msg["tage"]))
+        connection.send_result(
+            msg["id"],
+            await ansichten.verbrauch(hass, lz, msg["tage"], zeitraum=msg["zeitraum"]),
+        )
 
 
 @websocket_api.websocket_command(

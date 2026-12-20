@@ -2478,3 +2478,36 @@ test('Plan: nur mit eingelesenem Plan, Zähler filtern, Fenster mit Plan, Wirkli
   assert.match(tx, /Wandlicht.*Plan.*192\.168\.171\.61.*Wirklich.*192\.168\.171\.203.*DHCP.*Was tun.*Feste IP.*Bedienung.*ST08.*Heimnetz ändert nichts in UniFi/s);
   assert.match(tx, /Gerät öffnen/);
 });
+
+test('Verbrauch mit UniFi: Kopf über WAN, je Gerät mit Netz-Chips, je Netz, je App als Hinweis, Zeitraum geht an die Integration', async () => {
+  const hass = machHass();
+  const unifi = { zeitraum: 1, lesbar: true, dpi: false,
+    geraete: [{ id: 'tv', name: 'Fernseher', netz: 'Default', vlan: null, kabel: true, down: 11, up: 0.2, anzahl: 1 },
+      { id: null, name: 'Smart Home', netz: 'Smart Home · VLAN 171', vlan: 171, kabel: false, down: 0.1, up: 0.2, anzahl: 29 }],
+    netze: [{ name: 'Default', vlan: null, gb: 11.2 }, { name: 'Smart Home', vlan: 171, gb: 0.3 }] };
+  hass.callWS = async (msg) => {
+    hass.aufrufe.push(msg);
+    return msg.type === 'heimnetz/verbrauch' ? { ...DATEN.verbrauch, fritz: false, unifi } : DATEN[msg.type.replace('heimnetz/', '')];
+  };
+  const el = await seite(hass);
+  await reiter(el, 'Verbrauch');
+  let tx = text(el);
+  assert.match(tx, /Verbrauch über WAN/);
+  assert.match(tx, /Je Gerät.*Fernseher.*11,2 GB.*Smart Home \(29 Geräte\).*Je Netz.*Default 11,2 GB.*Je App.*Datenverkehrserkennung aus/s);
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => b.textContent === 'Smart Home · 171').click();
+  await warten(10);
+  assert.equal(el.shadowRoot.querySelectorAll('.vb-zeile').length, 1);
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === '7 Tage').click();
+  await warten(10);
+  assert.equal(hass.aufrufe.filter((a) => a.type === 'heimnetz/verbrauch').pop().zeitraum, 7);
+  // Review: der Zeitraum gehört nur zum Verbrauch (Mobilfunk kennt ihn nicht)
+  assert.deepEqual(el._parameter('mobilfunk'), { tage: el._opt.mobilfunk.tage });
+  // Netz „–“ (Geräte ohne Netz) filtert wie je Netz
+  unifi.geraete.push({ id: null, name: 'früheres Gerät', netz: '', vlan: null, kabel: false, down: 1, up: 0, anzahl: 1 });
+  unifi.netze.push({ name: '–', vlan: null, gb: 1 });
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === 'Heute').click();
+  await warten(10);
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => b.textContent === '–').click();
+  await warten(10);
+  assert.match(el.shadowRoot.querySelector('.vb-zeile').textContent, /früheres Gerät/);
+});

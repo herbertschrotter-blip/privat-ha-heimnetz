@@ -69,6 +69,8 @@ ZUSATZ = (
     """CREATE TABLE IF NOT EXISTS wan (
         t REAL NOT NULL, wan TEXT NOT NULL, online INTEGER NOT NULL, aktiv INTEGER NOT NULL, latenz INTEGER)""",
     "CREATE INDEX IF NOT EXISTS wan_t ON wan (t)",
+    # UniFi Etappe 4: Verbrauch je Tag über alle WANs (GB) – UniFi hebt Tagesberichte nur begrenzt auf; 400 Tage
+    "CREATE TABLE IF NOT EXISTS wan_tag (tag REAL PRIMARY KEY, down REAL NOT NULL, up REAL NOT NULL)",
 )
 WAN_AUFBEWAHREN_S = 31 * 24 * 3600
 
@@ -324,6 +326,7 @@ class Datenbank:
                     "DELETE FROM diagnoselog WHERE t < ?", (jetzt - dl.AUFBEWAHREN_S,)
                 )  # eigene Frist, zählt nicht mit
                 db.execute("DELETE FROM wan WHERE t < ?", (jetzt - WAN_AUFBEWAHREN_S,))
+                db.execute("DELETE FROM wan_tag WHERE tag < ?", (grenze,))
                 db.execute(
                     "DELETE FROM speicherstand WHERE t < ?", (jetzt - af.SPEICHER_AUFBEWAHREN_S,)
                 )
@@ -381,6 +384,18 @@ class Datenbank:
             (float(t), str(w), bool(on), bool(ak), lat)
             for t, w, on, ak, lat in self._lesen(
                 "SELECT t, wan, online, aktiv, latenz FROM wan WHERE t >= ? ORDER BY t", (ab,)
+            )
+        ]
+
+    def wan_tage_schreiben(self, tage: list[tuple[float, float, float]]) -> int:
+        """UniFi Etappe 4: (Tagesbeginn, ↓ GB, ↑ GB) – ein neuerer Bericht ersetzt den Tag."""
+        return self._schreiben(("INSERT OR REPLACE INTO wan_tag VALUES (?, ?, ?)", list(tage)))
+
+    def wan_tage_lesen(self, ab: float) -> list[tuple[float, float, float]]:
+        return [
+            (float(t), float(d), float(u))
+            for t, d, u in self._lesen(
+                "SELECT tag, down, up FROM wan_tag WHERE tag >= ? ORDER BY tag", (ab,)
             )
         ]
 

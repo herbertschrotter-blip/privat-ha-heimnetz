@@ -711,4 +711,5 @@ EN: dict[str, str] = {
     "Plan ungültig": "Plan invalid",
     "Plan zu groß": "Plan too large",
     "online": "online",
+    "früheres Gerät": "former device",
 }

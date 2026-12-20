@@ -467,6 +467,16 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
 .tp-zeile { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; cursor: pointer; }
 .tp-zeile small { display: block; color: var(--ink2); font-size: 11.5px; } .tp-zeile .r { text-align: right; font-size: 12px; }
 .tp-quelle { font-size: 12px; color: var(--ink2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* UniFi Etappe 4: Verbrauch (1.5 Version 0.2) */
+.vb-zeile { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; }
+.vb-zeile.klick { cursor: pointer; } .vb-zeile:last-child { border-bottom: 0; }
+.vb-zeile small { display: block; color: var(--ink2); font-size: 11.5px; }
+.vb-balken { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink2) 15%, transparent); overflow: hidden; display: flex; margin-top: 4px; }
+.vb-balken i { display: block; height: 100%; } .vb-balken i.d { background: var(--s1); } .vb-balken i.u { background: var(--s2); }
+.vb-wert { text-align: right; font-variant-numeric: tabular-nums; }
+.vb-netze { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; margin: 6px 0 6px; }
+.vb-netze i { display: block; height: 100%; }
+.vb-hinweis { font-size: 12.5px; color: var(--ink2); padding: 10px 12px; border: 1px dashed var(--panel-rand); border-radius: 12px; }
 .lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
 .lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }
