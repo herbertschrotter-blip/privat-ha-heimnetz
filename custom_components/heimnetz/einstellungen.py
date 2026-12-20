@@ -27,6 +27,7 @@ from .const import DOMAIN
 from .logik import arten as ar
 from .logik import einstellungen as es
 from .logik import messplan as mp
+from .logik import plan as pl
 from .logik import waechter as wa
 from .logik import warnungen as wn
 from .logik import wol
@@ -65,6 +66,9 @@ class Einstellungsdienst:
         self.wol_haken: dict[
             str, dict[str, bool]
         ] = {}  # Hardware-Adresse → was am Gerät eingestellt ist (3.9)
+        self.ip_plan: pl.Plan | None = (
+            None  # UniFi Etappe 3: IP-Plan als Sollwert (über Claude eingelesen)
+        )
         self._sperre = asyncio.Lock()
 
     async def async_laden(self) -> None:
@@ -82,6 +86,11 @@ class Einstellungsdienst:
                 "Heimnetz: %d gespeicherte Wächter ungültig, fallen weg",
                 len(roh) - len(self.waechter),
             )
+        if (ip_roh := gespeichert.get("ip_plan")) is not None:
+            try:
+                self.ip_plan = pl.pruefen(ip_roh)
+            except pl.Ungueltig, AttributeError, TypeError:
+                LOGGER.warning("Heimnetz: gespeicherter IP-Plan ungültig, fällt weg")
         w = gespeichert.get("wol") or {}
         self.wol_plaene = wol.plaene_laden(w.get("plaene"))
         self.wol_haken = wol.haken_laden(w.get("haken"))
@@ -226,6 +235,12 @@ class Einstellungsdienst:
             self.wol_haken = haken
 
     @_gesperrt
+    async def async_ip_plan_setzen(self, ip_plan: pl.Plan | None) -> None:
+        """UniFi Etappe 3: IP-Plan speichern (None = entfernen); geprüft vom Aufrufer über logik.plan."""
+        await self._speichern(ip_plan=ip_plan or False)
+        self.ip_plan = ip_plan
+
+    @_gesperrt
     async def async_serie_merken(self, ergebnis: dict[str, Any]) -> None:
         await self._speichern(letzte_serie=ergebnis)
         self.letzte_serie = ergebnis
@@ -241,6 +256,7 @@ class Einstellungsdienst:
         waechter: list[wa.Waechter] | None = None,
         wol_plaene: list[wol.Plan] | None = None,
         wol_haken: dict[str, dict[str, bool]] | None = None,
+        ip_plan: pl.Plan | bool | None = None,  # False = entfernen
     ) -> None:
         """Alles zusammen speichern; im Speicher übernimmt der Aufrufer erst danach (Speicher == gespeichert)."""
         await self._store.async_save(
@@ -263,8 +279,13 @@ class Einstellungsdienst:
                     ],
                     "haken": self.wol_haken if wol_haken is None else wol_haken,
                 },
+                "ip_plan": _ip_plan_dict(self.ip_plan if ip_plan is None else ip_plan),
             }
         )
 
     async def async_entfernen(self) -> None:
         await self._store.async_remove()
+
+
+def _ip_plan_dict(p: pl.Plan | bool | None) -> dict[str, Any] | None:
+    return pl.als_dict(p) if isinstance(p, pl.Plan) else None

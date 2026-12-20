@@ -380,6 +380,8 @@ interfaces:
     - wol/kandidaten
     - wol/einschalten
     - wol/plan
+    - plan
+    - plan/setzen
     - wol/haken
     - wol/pruefen
     - wol/hinzufuegen

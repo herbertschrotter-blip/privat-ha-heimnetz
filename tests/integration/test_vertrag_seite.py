@@ -44,6 +44,7 @@ BEFEHLE = {
     "waechter": {},  # Wächter (18.11.2026)
     "netzkarte": {},  # Netzkarte (1.9, 20.11.2026)
     "wol": {},  # Wake on LAN (1.12, 11.12.2026)
+    "plan": {},  # IP-Plan (1.13, UniFi Etappe 3; ohne Plan: vorhanden False)
 }
 # WU-0009: Reiter „Internet“ je Zugangsart – DSL, Glasfaser und Kabel mit erfundenen Werten in der Form der FRITZ!-Doku
 ANDERE_ZUGAENGE = {

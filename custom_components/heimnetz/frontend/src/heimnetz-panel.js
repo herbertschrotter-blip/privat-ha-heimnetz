@@ -7,6 +7,7 @@ import { phase, zeit } from './format.js';
 import { merke, sprache, t, waehle } from './sprache.js';
 import { uebersicht, befundeBlatt } from './ansichten/uebersicht.js';
 import { netzkarte } from './ansichten/netzkarte.js';
+import { planBlatt } from './ansichten/plan.js';
 import { speedtest, kachelPopup, messungBlatt } from './ansichten/speedtest.js';
 import { geraeteReiter, geraetBlatt } from './ansichten/geraete.js';
 import { internet } from './ansichten/internet.js';
@@ -269,7 +270,12 @@ export class HeimnetzPanel extends LitElement {
   /** Welche Daten der gewählte Reiter braucht; „Geräte“ lädt nur den gewählten Teil (Geräte oder WLAN). */
   get _datenReiter() {
     if (this._reiter !== 'geraete') return this._reiter;
-    return { wlan: 'wlan', karte: 'netzkarte' }[this._opt.geraete.teil] || 'geraete';
+    return { wlan: 'wlan', karte: 'netzkarte', plan: 'plan' }[this._opt.geraete.teil] || 'geraete';
+  }
+
+  /** 1.13: Fenster eines Eintrags im Plan (Soll, Ist, was zu tun ist). */
+  planOeffnen(zeile) {
+    this._blatt = { art: 'plan', zeile };
   }
 
   /** 1.1: Fenster „Befunde und Ereignisse“ (Tipp auf die Meldezeile der Übersicht). */
@@ -1295,7 +1301,7 @@ export class HeimnetzPanel extends LitElement {
   _blattInhalt() {
     const b = this._blatt;
     if (!b) return nothing;
-    const art = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt }[b.art];
+    const art = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt, plan: planBlatt }[b.art];
     return art ? art(this) : geraetBlatt(this, b);
   }
 
@@ -1304,7 +1310,9 @@ export class HeimnetzPanel extends LitElement {
     const u = this._daten.uebersicht;
     const ansicht = ANSICHT[this._reiter];
     const daten = this._reiter === 'uebersicht' ? u : this._daten[this._datenReiter];
-    const karte = this._reiter === 'geraete' && this._opt.geraete.teil === 'karte';
+    // UniFi Etappe 3: mit UniFi ist die Karte die Topologie – eine normale Seite statt der Sternkarte
+    const karte = this._reiter === 'geraete' && this._opt.geraete.teil === 'karte'
+      && (!(this._daten.netzkarte && this._daten.netzkarte.topologie) || this._opt.geraete.fritzkarte);
     return html`
       <div class="wurzel ${hell ? 'hell' : ''}" lang=${sprache()}>
         <div class="ui"><div class="app">

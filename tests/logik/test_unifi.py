@@ -416,3 +416,34 @@ def test_review_befunde_praesenz_vlan_feste_ip_ap_wlan() -> None:
         uf.wlan_netze([{"name": "Smart Home", "networkconf_id": "x"}], {}, cl)[0].netz
         == "Smart Home"
     )
+
+
+def test_topologie() -> None:
+    gwr = gw(mac="00:00:00:00:00:01", ip="192.168.1.1")
+    sw = SW_ROH | {
+        "uplink": {"uplink_mac": "00:00:00:00:00:01", "uplink_remote_port": 9},
+        "ip": "192.168.174.10",
+        "port_table": [
+            {"port_idx": 1, "up": True, "poe_power": "6.20"},
+            {"port_idx": 9, "up": True, "poe_power": "0.00"},
+            {"port_idx": 2, "up": False},
+        ],
+    }
+    ap = AP_ROH | {"uplink": {"uplink_mac": "00:00:00:00:00:b1", "uplink_remote_port": 1}}
+    kabel = KABEL_CLIENT | {"sw_mac": "00:00:00:00:00:b1", "sw_port": 9}
+    cl = uf.client_liste([WLAN_CLIENT, kabel], [], [gwr, sw, ap], 0)
+    baum = uf.topologie([gwr, sw, ap], cl)
+    assert baum is not None and baum.art == "gateway"
+    (s,) = baum.kinder
+    assert (s.art, s.port, s.ports, s.ip) == ("switch", 9, (2, 3), "192.168.174.10")
+    a, pc = s.kinder
+    assert (a.art, a.port, a.poe, a.name) == ("ap", 1, 6.2, "U7 Outdoor")
+    assert [w.name for w in a.wlan] == ["EG-SZ1-1PM-98"] and a.wlan[
+        0
+    ].netz == "Smart Home · VLAN 171"
+    assert (pc.art, pc.port, pc.name, pc.poe) == ("geraet", 9, "Mini-PC", None)
+    assert uf.topologie([SW_ROH], cl) is None
+    # Schleife in kaputten Daten endet
+    eins = gw(mac="00:00:00:00:00:01", uplink={"uplink_mac": "00:00:00:00:00:02"})
+    zwei = SW_ROH | {"mac": "00:00:00:00:00:02", "uplink": {"uplink_mac": "00:00:00:00:00:01"}}
+    assert uf.topologie([eins, zwei], {}) is not None

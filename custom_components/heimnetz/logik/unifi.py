@@ -75,6 +75,7 @@ class Stand:
     aps: tuple[AccessPoint, ...] = ()
     wlan_netze: tuple[WlanNetz, ...] = ()
     wan_detail: tuple[WanDetail, ...] = ()
+    topo: Knoten | None = None  # Etappe 3
 
 
 def _wan(dev: Mapping[str, Any], key: str, status_key: str, anzeige: str) -> Wan | None:
@@ -134,6 +135,7 @@ def lesen(
         aps=tuple(access_points(devices)),
         wlan_netze=tuple(wlan_netze(wlans, netze or {}, cl, sprache)),
         wan_detail=tuple(wan_details(gw)),
+        topo=topologie(devices, cl),
         name=str(gw.get("name") or gw.get("model") or "UniFi"),
         modell=str(gw.get("model") or ""),
         verbunden=gw.get("state") == 1,
@@ -328,6 +330,8 @@ class Client:
     hersteller: str = ""
     zuletzt: float | None = None  # zuletzt gesehen (offline)
     seit: float | None = None  # verbunden seit (online)
+    ap_mac: str = ""  # Etappe 3: für die Topologie
+    sw_mac: str = ""
 
 
 def _mac(roh: Any) -> str:
@@ -380,6 +384,8 @@ def client_liste(
             rate_down=None if kabel or tx is None else tx // 1000,
             rate_up=None if kabel or rx is None else rx // 1000,
             hersteller=str(c.get("oui") or ""),
+            ap_mac="" if kabel else _mac(c.get("ap_mac")),
+            sw_mac=_mac(c.get("sw_mac")) if kabel else "",
             seit=jetzt - up if up is not None and not weg else None,
             zuletzt=float(gesehen) if weg and isinstance(gesehen, (int, float)) else None,
         )
@@ -657,3 +663,103 @@ def verlauf(
         "max": max(werte) if werte else None,
         "verfuegbar": round(100 * gut / alle, 1) if alle else None,
     }
+
+
+# ── Etappe 3: Topologie (Internet → Gateway → Switch-Ports → Access Point → Geräte) ──
+TYP = {"udm": "gateway", "ugw": "gateway", "uxg": "gateway", "usw": "switch", "uap": "ap"}
+
+
+@dataclass(frozen=True)
+class Knoten:
+    art: str  # gateway, switch, ap, geraet
+    name: str
+    mac: str
+    ip: str = ""
+    port: int | None = None  # Port am übergeordneten Gerät
+    poe: float | None = None  # W an diesem Port
+    link: int | None = None  # Mbit/s
+    verbunden: bool = True
+    netz: str = ""  # „Smart Home · VLAN 171“ (Geräte)
+    vlan: int | None = None
+    signal: int | None = None
+    ports: tuple[int, int] | None = None  # Switch: (belegt, gesamt)
+    kinder: tuple[Knoten, ...] = ()
+    wlan: tuple[Knoten, ...] = ()  # Access Point: Geräte im WLAN (die Seite zeigt sie gruppiert)
+
+
+def _poe(dev: Mapping[str, Any], port: int | None) -> float | None:
+    for p in dev.get("port_table") or []:
+        if isinstance(p, Mapping) and p.get("port_idx") == port:
+            try:
+                w = float(p.get("poe_power") or 0)
+            except TypeError, ValueError:
+                return None
+            return round(w, 1) if w > 0 else None
+    return None
+
+
+def topologie(devices: Sequence[Mapping[str, Any]], cl: Mapping[str, Client]) -> Knoten | None:
+    """Baum ab dem Gateway: UniFi-Geräte an ihrem Uplink (Port), Kabel-Geräte am Switch-Port, WLAN-Geräte am
+    Access Point. Nur verbundene Geräte; ohne Gateway None."""
+    je_mac = {_mac(d.get("mac")): d for d in devices if d.get("mac")}
+    gw = gateway(devices)
+    if gw is None:
+        return None
+
+    def uplink(d: Mapping[str, Any]) -> tuple[str, int | None]:
+        u = d.get("uplink") or d.get("last_uplink") or {}
+        return _mac(u.get("uplink_mac")), ganzzahl(u.get("uplink_remote_port"))
+
+    def geraet(c: Client) -> Knoten:
+        return Knoten(
+            art="geraet",
+            name=c.name,
+            mac=c.mac,
+            ip=c.ip,
+            port=c.port,
+            link=c.link,
+            netz=netz_text(c),
+            vlan=c.vlan,
+            signal=c.signal,
+        )
+
+    def knoten(
+        d: Mapping[str, Any], port: int | None, oben: Mapping[str, Any] | None, tiefe: int
+    ) -> Knoten:
+        mac = _mac(d.get("mac"))
+        kinder: list[tuple[int, Knoten]] = []
+        if tiefe < 8:  # Schutz vor Schleifen in kaputten Daten
+            for m, x in je_mac.items():
+                if m != mac and uplink(x)[0] == mac:
+                    p = uplink(x)[1]
+                    kinder.append((p or 999, knoten(x, p, d, tiefe + 1)))
+        for c in cl.values():
+            if c.aktiv and c.kabel and c.sw_mac == mac:
+                kinder.append((c.port or 999, geraet(c)))
+        kinder.sort(key=lambda k: (k[0], k[1].name.lower()))
+        wlan = tuple(
+            sorted(
+                (geraet(c) for c in cl.values() if c.aktiv and not c.kabel and c.ap_mac == mac),
+                key=lambda k: k.name.lower(),
+            )
+        )
+        tabelle = [p for p in d.get("port_table") or [] if isinstance(p, Mapping)]
+        art = TYP.get(str(d.get("type") or ""), "switch" if tabelle else "geraet")
+        if d is gw:
+            art = "gateway"
+        return Knoten(
+            art=art,
+            name=str(d.get("name") or d.get("model") or ""),
+            mac=mac,
+            ip=str(d.get("ip") or ""),
+            port=port,
+            poe=_poe(oben, port) if oben is not None else None,
+            verbunden=d.get("state") == 1,
+            ports=(sum(1 for p in tabelle if p.get("up")), len(tabelle))
+            if art == "switch" and tabelle
+            else None,
+            kinder=tuple(k for _, k in kinder),
+            wlan=wlan,
+        )
+
+    return knoten(gw, None, None, 0)

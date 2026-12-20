@@ -8,15 +8,21 @@ import { zahl, zeit, tag, punkt } from '../format.js';
 import { merke, t, tl } from '../sprache.js';
 import { seg, streifen, taste } from './teile.js';
 import { wlan } from './wlan.js';
+import { topologie } from './topologie.js';
+import { plan } from './plan.js';
 import { artFormular } from './warnungen.js';
 
-export const TEILE = [['geraete', merke('Geräte')], ['wlan', merke('WLAN')], ['karte', merke('Karte')]];
+export const TEILE = [['geraete', merke('Geräte')], ['wlan', merke('WLAN')], ['karte', merke('Karte')], ['plan', merke('Plan')]];
 
 /** Reiter „Geräte“ mit Umschalter; geladen wird nur der gewählte Teil (heimnetz/geraete oder heimnetz/wlan). */
 export function geraeteReiter(p, d) {
   const teil = p._opt.geraete.teil;
-  return html`<div class="leiste">${seg(tl(TEILE), teil, (v) => p.setze('geraete', { teil: v }), false)}</div>
-    ${!d ? (p._fehler ? '' : html`<div class="glas-panel block"><div class="leer">${t('lädt …')}</div></div>`) : teil === 'wlan' ? wlan(p, d) : geraete(p, d)}`;
+  // Etappe 3: „Plan“ nur, wenn ein IP-Plan eingelesen ist
+  const u = p._daten.uebersicht || {};
+  const teile = TEILE.filter(([k]) => k !== 'plan' || u.ip_plan);
+  const inhalt = teil === 'wlan' ? wlan : teil === 'karte' ? (p_, d_) => topologie(p_, d_.topologie) : teil === 'plan' ? plan : geraete;
+  return html`<div class="leiste">${seg(tl(teile), teil, (v) => p.setze('geraete', { teil: v, fritzkarte: false }), false)}</div>
+    ${!d ? (p._fehler ? '' : html`<div class="glas-panel block"><div class="leer">${t('lädt …')}</div></div>`) : inhalt(p, d)}`;
 }
 
 const FILTER = [['alle', merke('Alle')], ['online', 'Online'], ['offline', 'Offline'], ['auff', merke('Auffällig')]]; // „Auffällig“: Kennzeichen der Integration
@@ -99,6 +105,7 @@ export function geraetBlatt(p, b) {
     <h3>${g.name}</h3>
     <div class="leise">${g.ip || '–'} · ${g.art} · ${t('Adresse {quelle}', { quelle: g.quelle })}${g.zufallsadresse ? ` · ${t('Zufalls-Adresse')}` : ''}${g.zuerst ? ` · ${t('zuerst gesehen {tag}', { tag: tag(g.zuerst) })}` : ''}</div>
     ${g.unifi ? unifiDetail(g.unifi) : nothing}
+    ${g.plan ? html`<dl class="ui-dl" style="margin:0 0 8px"><dt>${t('Plan')}</dt><dd class=${g.plan.status === 'ok' ? '' : 'tp-ab'}>${g.plan.text}${g.plan.was_tun ? html`<br><span class="leise">${g.plan.was_tun}</span>` : nothing}</dd></dl>` : nothing}
     ${g.kategorien ? html`<div class="zeile ga-zeile"><span>${t('Art')} <span class="leise">· ${g.art_quelle}</span></span>${p.istAdmin
       ? html`<select class="ga-wahl" .value=${live(g.art_selbst ? g.kat : 'auto')} @change=${(e) => {
           if (e.target.value !== NEU) { p.geraetArt(g.id, e.target.value === 'auto' ? null : e.target.value); return; }

@@ -263,3 +263,67 @@ async def test_gateway_weg_kein_verlauf_und_sensor_mit_box(hass, eintrag, unifi,
     await hass.async_block_till_done()
     assert _zustand(hass, eintrag, "geraete_online") == "unavailable"
     box.return_value = box_daten()
+
+
+PLAN = {
+    "quelle": "IP-Plan.xlsx",
+    "datum": "26.11.2026",
+    "netze": [
+        {"name": "Smart Home", "vlan": 171, "subnetz": "192.168.171.0/24", "dhcp": ".200 – .249"},
+        {"name": "Server", "vlan": 173, "subnetz": "192.168.173.0/24"},
+    ],
+    "geraete": [
+        {"name": "Licht 1", "ip": "192.168.171.91", "mac": "00:00:00:00:01:01", "raum": "Flur"},
+        {"name": "Licht 2", "ip": "192.168.171.50", "mac": "00:00:00:00:01:02", "raum": "Bad"},
+        {"name": "Raff", "ip": "192.168.171.164", "eingebaut": False},
+        {"name": "PC", "ip": "192.168.173.31", "mac": "00:00:00:00:01:00"},
+    ],
+}
+
+
+async def test_plan_einlesen_abgleich_und_topologie(
+    hass, eintrag, unifi, box, pi, hass_ws_client, hass_admin_user
+) -> None:
+    """Etappe 3: Plan nur für Admins, geprüft und gespeichert; Abgleich, Topologie und Fenster mit Plan."""
+    await _laden(hass, eintrag)
+    client = await hass_ws_client(hass)
+    await client.send_json(
+        {"id": 1, "type": f"{DOMAIN}/plan/setzen", "plan": {"netze": [{"subnetz": "x"}]}}
+    )
+    assert (await client.receive_json())["error"]["code"] == "ungueltig"
+    await client.send_json({"id": 2, "type": f"{DOMAIN}/plan/setzen", "plan": PLAN})
+    antwort = await client.receive_json()
+    assert antwort["result"] == {"ok": True, "geraete": 4, "netze": 2}
+    p = await _ws(hass, hass_ws_client, "plan")
+    assert p["zahlen"] == {"ip": 1, "netz": 0, "fehlt": 1, "neu": 1, "ok": 2}
+    z = {x["name"]: x for x in p["zeilen"]}
+    assert z["Licht 2"]["status"] == "ip" and z["Licht 2"]["kurz"] == "ist .92"
+    assert z["Raff"]["status"] == "fehlt" and z["Raff"]["rot"] is False
+    assert [x["status"] for x in p["zeilen"]][0] == "ip"  # Abweichungen zuerst
+    u = await _ws(hass, hass_ws_client, "uebersicht")
+    assert u["ip_plan"] is True
+    k = await _ws(hass, hass_ws_client, "netzkarte")
+    topo = k["topologie"]
+    assert topo["baum"]["art"] == "gateway" and topo["plan"] is True
+    assert {n["name"] for n in topo["netze"]} == {"Smart Home", "Server"}
+    sh = next(n for n in topo["netze"] if n["name"] == "Smart Home")
+    assert (sh["subnetz"], sh["dhcp_bereich"]) == ("192.168.171.0/24", ".200 – .249 (Plan)")
+    assert sh["filter"] == "Smart Home · VLAN 171" and topo["fritz"] is True
+    d = await _ws(hass, hass_ws_client, "geraet", geraet=z["Licht 2"]["id"])
+    assert d["plan"]["status"] == "ip" and "Feste IP" in d["plan"]["was_tun"]
+    # bleibt nach dem Neuladen
+    assert await hass.config_entries.async_reload(eintrag.entry_id)
+    await hass.async_block_till_done()
+    assert eintrag.runtime_data.einstellungen.ip_plan is not None
+    # entfernen
+    await client.send_json({"id": 3, "type": f"{DOMAIN}/plan/setzen", "plan": None})
+    assert (await client.receive_json())["result"]["geraete"] == 0
+
+
+async def test_plan_setzen_nur_admin(
+    hass, eintrag, box, pi, hass_ws_client, hass_read_only_access_token
+) -> None:
+    await _laden(hass, eintrag)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/plan/setzen", "plan": PLAN})
+    assert (await client.receive_json())["error"]["code"] == "unauthorized"

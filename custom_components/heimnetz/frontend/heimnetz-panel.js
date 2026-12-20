@@ -3734,6 +3734,33 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
 .ui-ap small { color: var(--ink2); font-size: 12px; display: block; }
 .ui-last { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink2) 20%, transparent); overflow: hidden; margin: 4px 0 6px; max-width: 160px; }
 .ui-last i { display: block; height: 100%; background: var(--nk-gruen); } .ui-last i.amber { background: var(--amber); }
+/* UniFi Etappe 3: Topologie und Plan (1.13 Version 0.1) */
+.tp-baum { display: flex; flex-direction: column; font-size: 13px; }
+.tp-k { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 0 6px 8px; border-left: 2px solid var(--panel-rand); }
+.tp-k.e0 { border-left: 0; padding-left: 0; }
+.tp-k .rund { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--panel-rand); font-size: 15px; }
+.tp-k b { font-weight: 600; } .tp-k small { display: block; color: var(--ink2); font-size: 11.5px; }
+.tp-k .rechts { font-size: 12px; color: var(--ink2); text-align: right; }
+.tp-port { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 7px; background: color-mix(in srgb, var(--ink2) 15%, transparent); color: var(--ink2); margin-right: 6px; }
+.tp-vl { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 8px; margin-right: 4px; font-weight: 600; background: color-mix(in srgb, var(--ink2) 20%, transparent); color: var(--ink2); }
+.tp-vl.v1 { background: color-mix(in srgb, var(--nk-gruen) 22%, transparent); color: var(--nk-gruen); }
+.tp-vl.v2 { background: color-mix(in srgb, var(--blau) 22%, transparent); color: var(--blau); }
+.tp-vl.v3 { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
+.tp-vl.v5 { background: color-mix(in srgb, var(--s5) 30%, transparent); color: var(--ink); }
+.tp-ab { color: var(--amber); font-weight: 600; } .tp-ab.rot { color: var(--rot); }
+.tp-gruppe { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 2px 0 6px; }
+.tp-netze { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+.tp-netz { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.tp-netz h4 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 12.5px; margin: 0; }
+.tp-dl dt { color: var(--ink2); } .tp-dl dd { margin: 0; }
+.tp-bel { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink2) 18%, transparent); overflow: hidden; display: flex; }
+.tp-bel i { display: block; height: 100%; } .tp-bel i.fest { background: var(--blau); } .tp-bel i.dhcp { background: var(--nk-gruen); }
+.tp-zahlen { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.tp-zahlen .chip { font-size: 12px; padding: 4px 11px; } .tp-zahlen .chip.on { background: rgba(255,255,255,.2); color: var(--ink); font-weight: 700; }
+.tp-zeile { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; cursor: pointer; }
+.tp-zeile small { display: block; color: var(--ink2); font-size: 11.5px; } .tp-zeile .r { text-align: right; font-size: 12px; }
+.tp-quelle { font-size: 12px; color: var(--ink2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
 .lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }
@@ -4782,6 +4809,46 @@ var EN = {
   "Maus über einen Punkt: Name, IP, Anbindung · Tippen hebt den Weg hervor · Kreise = Anbindung, weiter draußen = schwächerer Empfang · Sektor = Art": "Hover a dot: name, IP, connection · tap highlights the path · rings = connection, further out = weaker signal · sector = type",
   "Die FRITZ!Box antwortet, das Internet nicht.": "The FRITZ!Box responds, the internet does not.",
   "Das Gateway antwortet, das Internet nicht.": "The gateway responds, the internet does not.",
+  "Sternkarte der FRITZ!Box ›": "Star map of the FRITZ!Box ›",
+  "Plan": "Plan",
+  "Abweichungen": "Deviations",
+  "Fehlen (geplant, nie gesehen)": "Missing (planned, never seen)",
+  "Nicht im Plan": "Not in the plan",
+  "Wie geplant": "As planned",
+  "✓ {n} wie geplant": "✓ {n} as planned",
+  "⚠ {n} andere IP": "⚠ {n} other IP",
+  "⚠ {n} falsches Netz": "⚠ {n} wrong network",
+  "✗ {n} fehlen": "✗ {n} missing",
+  "? {n} nicht im Plan": "? {n} not in the plan",
+  "Noch kein IP-Plan eingelesen.": "No IP plan imported yet.",
+  "Plan und Wirklichkeit": "Plan and reality",
+  "IP-Plan vom {datum} · {n} geplante Geräte": "IP plan of {datum} · {n} planned devices",
+  "Alle {n}": "All {n}",
+  "Suchen (Name, Raum, IP)": "Search (name, room, IP)",
+  "Kein Eintrag passt.": "No entry matches.",
+  "Quelle: {quelle} – ohne Kennwörter, nur in Home Assistant gespeichert": "Source: {quelle} – without passwords, stored only in Home Assistant",
+  "IP-Plan": "IP plan",
+  "neu einlesen über Claude": "re-import via Claude",
+  "Wirklich": "Actual",
+  "nicht im Netz gesehen": "not seen on the network",
+  "Abweichung": "Deviation",
+  "Was tun": "What to do",
+  "Bedienung": "Controls",
+  "Heimnetz ändert nichts in UniFi.": "Heimnetz changes nothing in UniFi.",
+  "Gerät öffnen ›": "Open device ›",
+  "nach VLAN": "by VLAN",
+  "{n} von {gesamt} Ports belegt": "{n} of {gesamt} ports in use",
+  "▾ zuklappen": "▾ collapse",
+  "▸ aufklappen": "▸ expand",
+  "{n} online": "{n} online",
+  "Subnetz": "Subnet",
+  "fest {fest} · DHCP {dhcp} von {gesamt} Adressen": "fixed {fest} · DHCP {dhcp} of {gesamt} addresses",
+  "Keine Topologie – UniFi meldet kein Gateway.": "No topology – UniFi reports no gateway.",
+  "nur Abweichungen": "deviations only",
+  "Topologie": "Topology",
+  "Nur Geräte mit Abweichung vom Plan, schwachem Signal oder unbekannt – die Wege dorthin bleiben sichtbar.": "Only devices that deviate from the plan, have a weak signal or are unknown – the path to them stays visible.",
+  "Subnetz und DHCP-Bereich aus dem IP-Plan; was UniFi selbst nicht meldet, steht mit „(Plan)“.": "Subnet and DHCP range from the IP plan; what UniFi does not report itself is marked “(Plan)”.",
+  "Ohne IP-Plan: Subnetz aus den Adressen der Geräte.": "Without an IP plan: subnet from the device addresses.",
   "nach Netz": "by network",
   "nach Anschluss": "by uplink",
   "Alle Netze": "All networks",
@@ -5503,7 +5570,7 @@ function netzkarte(p4, d3, u3, fehler = "") {
   const z2 = d3 ? d3.zahlen : null;
   const name = { karte: t3("Netzkarte"), fluss: t3("Datenfluss"), radar: t3("WLAN-Radar") }[ans];
   const titel = !d3 ? t3("Netzkarte") : !d3.box_erreichbar ? t3("FRITZ!Box nicht erreichbar") : name;
-  const zeile2 = !d3 ? fehler ? "" : t3("lädt …") : [t3("Stand {zeit}", { zeit: zeit(d3.stand) }), u3 && u3.zugang ? u3.zugang.kopf : ""].filter(Boolean).join(" · ");
+  const zeile3 = !d3 ? fehler ? "" : t3("lädt …") : [t3("Stand {zeit}", { zeit: zeit(d3.stand) }), u3 && u3.zugang ? u3.zugang.kopf : ""].filter(Boolean).join(" · ");
   const legende = b2`<div class="nk-legende"><span><i class="lg-lan"></i>${t3("Kabel")}</span><span><i class="lg-wlan"></i>WLAN</span><span><i class="lg-sw"></i>Switch</span>
     <span><i class="lg-p" style="border-color:var(--nk-gruen)"></i>${t3("gut")}</span><span><i class="lg-p" style="border-color:var(--amber)"></i>${t3("schwach")}</span>
     <span><i class="lg-p" style="border-color:var(--blau)"></i>${t3("neu")}</span><span><i class="lg-p" style="border-color:var(--ink2);opacity:.6"></i>${t3("offline")}</span></div>`;
@@ -5511,7 +5578,7 @@ function netzkarte(p4, d3, u3, fehler = "") {
   return b2`<div class="nk-buehne ${ans === "karte" ? "zwei" : "hoch"}">${bild}</div>
     <div class="nk-oben">
       <div class="glas-panel nk-leiste"><button class="nk-zurueck" title=${t3("Zurück zu Geräte")} @click=${() => p4.setze("geraete", { teil: "geraete" })}>‹</button>
-        <div class="nk-titel"><b><span class="punkt ${d3 && !d3.box_erreichbar ? "rot" : ""}"></span>${titel}</b><small>${zeile2}</small></div></div>
+        <div class="nk-titel"><b><span class="punkt ${d3 && !d3.box_erreichbar ? "rot" : ""}"></span>${titel}</b><small>${zeile3}</small></div></div>
       ${fehler ? p4._fehlerBand() : A}
       <div class="nk-filter nk-ansicht">${tl(ANSICHTEN).map(([k2, n4]) => b2`<button class="chip glas-panel ${ans === k2 ? "on" : ""}" @click=${() => setz({ ansicht: k2, wahl: null })}>${n4}</button>`)}</div>
       ${ans !== "karte" ? A : b2`<div class="nk-filter">${tl(FILTER).map(([k2, n4]) => b2`<button class="chip glas-panel ${o7.filter === k2 ? "on" : ""}" @click=${() => setz({ filter: k2, wahl: null })}>${n4}</button>`)}
@@ -5525,6 +5592,58 @@ function netzkarte(p4, d3, u3, fehler = "") {
           ${d3 && !d3.box_erreichbar ? b2`<div class="nk-legende">${t3("Die Karte zeigt den letzten bekannten Stand.")}</div>` : A}
           <div class="nk-legende nk-nur-breit">${t3("Maus über einen Punkt: Name, IP, Anbindung · Tippen hebt den Weg hervor · Kreise = Anbindung, weiter draußen = schwächerer Empfang · Sektor = Art")}</div>` : A}
     </div>`;
+}
+
+// src/ansichten/plan.js
+var ZEICHEN = { ok: "✓", ip: "⚠", netz: "⚠", fehlt: "✗", neu: "?" };
+var GRUPPE = { ip: merke("Abweichungen"), netz: merke("Abweichungen"), fehlt: merke("Fehlen (geplant, nie gesehen)"), neu: merke("Nicht im Plan"), ok: merke("Wie geplant") };
+var ZAHL = [
+  ["alle", null],
+  ["ok", merke("✓ {n} wie geplant")],
+  ["ip", merke("⚠ {n} andere IP")],
+  ["netz", merke("⚠ {n} falsches Netz")],
+  ["fehlt", merke("✗ {n} fehlen")],
+  ["neu", merke("? {n} nicht im Plan")]
+];
+function plan(p4, d3) {
+  if (!d3.vorhanden) {
+    return b2`<div class="glas-panel block"><div class="leer">${t3("Noch kein IP-Plan eingelesen.")}</div></div>`;
+  }
+  const o7 = p4._opt.geraete;
+  const filter = o7.plan_filter || "alle";
+  const suche = (o7.plan_suche || "").toLowerCase();
+  const alle = d3.zeilen.length;
+  const zeilen2 = d3.zeilen.filter((z2) => (filter === "alle" || z2.status === filter) && (!suche || `${z2.name} ${z2.unter} ${z2.kurz}`.toLowerCase().includes(suche)));
+  let gruppe2 = "";
+  return b2`<div class="glas-panel block">
+    <div class="block-kopf"><h3>${t3("Plan und Wirklichkeit")}</h3><span class="leise">${t3("IP-Plan vom {datum} · {n} geplante Geräte", { datum: d3.datum || "–", n: d3.geplant })}</span></div>
+    <div class="tp-zahlen">${ZAHL.filter(([k2]) => k2 === "alle" || d3.zahlen[k2]).map(([k2, text]) => b2`<button class="chip glas-panel ${k2 === filter ? "on" : ""}" @click=${() => p4.setze("geraete", { plan_filter: k2 }, false)}>${k2 === "alle" ? t3("Alle {n}", { n: alle }) : t3(text, { n: d3.zahlen[k2] })}</button>`)}</div>
+    <div class="leiste"><input class="suche" placeholder=${t3("Suchen (Name, Raum, IP)")} .value=${o7.plan_suche || ""} @input=${(e6) => p4.setze("geraete", { plan_suche: e6.target.value }, false)}></div>
+    ${zeilen2.length ? zeilen2.map((z2) => {
+    const g2 = t3(GRUPPE[z2.status]);
+    const kopf = g2 !== gruppe2 ? (gruppe2 = g2, b2`<div class="gruppe">${g2}</div>`) : A;
+    return b2`${kopf}<div class="tp-zeile" role="button" tabindex="0" @click=${() => p4.planOeffnen(z2)}>
+        <span>${ZEICHEN[z2.status]}</span><span>${z2.name}<small>${z2.unter}</small></span>
+        <span class="r ${z2.rot ? "tp-ab rot" : z2.status === "ip" || z2.status === "netz" ? "tp-ab" : "leise"}">${z2.kurz}</span></div>`;
+  }) : b2`<div class="leer">${t3("Kein Eintrag passt.")}</div>`}
+    <div class="tp-quelle" style="margin-top:10px"><span>📄 ${t3("Quelle: {quelle} – ohne Kennwörter, nur in Home Assistant gespeichert", { quelle: d3.quelle || t3("IP-Plan") })}</span><span>${t3("neu einlesen über Claude")}</span></div>
+  </div>`;
+}
+function planBlatt(p4) {
+  const z2 = p4._blatt.zeile;
+  const zeilen2 = [
+    z2.plan ? [t3("Plan"), [z2.plan.ip, z2.plan.netz, z2.plan.funktion].filter(Boolean).join(" · ")] : null,
+    z2.ist ? [t3("Wirklich"), [z2.ist.ip, z2.ist.netz, z2.ist.fest ? t3("feste IP") : "DHCP", z2.ist.aktiv ? t3("online") : t3("offline")].filter(Boolean).join(" · ")] : [t3("Wirklich"), t3("nicht im Netz gesehen")],
+    z2.status !== "ok" ? [t3("Abweichung"), z2.kurz] : null,
+    z2.was_tun ? [t3("Was tun"), z2.was_tun] : null,
+    z2.plan && z2.plan.bedienung ? [t3("Bedienung"), z2.plan.bedienung] : null
+  ].filter(Boolean);
+  return b2`<div class="griff"></div><button class="zu" aria-label=${t3("Schließen")} @click=${() => p4.zu()}>✕</button>
+    <h3>${ZEICHEN[z2.status]} ${z2.name}</h3>
+    <div class="leise">${[z2.plan && z2.plan.modell, z2.plan && z2.plan.raum].filter(Boolean).join(" · ")}</div>
+    <dl class="ui-dl" style="margin:10px 0">${zeilen2.map(([a3, w2]) => b2`<dt>${a3}</dt><dd class=${a3 === t3("Abweichung") ? "tp-ab" : ""}>${w2}</dd>`)}</dl>
+    <p class="hinweis">${t3("Heimnetz ändert nichts in UniFi.")}</p>
+    ${z2.id ? b2`<div class="leiste"><button class="knopf" @click=${() => p4.geraetOeffnen(z2.id)}>${t3("Gerät öffnen ›")}</button></div>` : A}`;
 }
 
 // src/ansichten/speedtest.js
@@ -5922,6 +6041,78 @@ function standard(s4) {
   return { be: "7", ax: "6", ac: "5", n: "4" }[s4] ?? s4;
 }
 
+// src/ansichten/topologie.js
+var SICHT = [["anschluss", merke("nach Anschluss")], ["vlan", merke("nach VLAN")]];
+var SYMBOL2 = { gateway: "🔷", switch: "🔀", ap: "📡", geraet: "•" };
+var vlanKlasse = (v2) => v2 ? `v${v2 % 6}` : "v0";
+function passt2(k2, f3) {
+  const selbst = k2.art === "geraet" && (!f3.netz || k2.netz === f3.netz) && (!f3.abw || !!k2.abw);
+  return selbst || k2.kinder.some((x2) => passt2(x2, f3)) || k2.wlan.some((x2) => passt2(x2, f3));
+}
+function zeile(p4, k2, tiefe, f3) {
+  const unter = [
+    k2.ip,
+    k2.netz ? k2.netz : null,
+    k2.ports ? t3("{n} von {gesamt} Ports belegt", { n: k2.ports[0], gesamt: k2.ports[1] }) : null,
+    k2.poe != null ? `PoE ${zahl(k2.poe, 1)} W` : null,
+    k2.link ? `${k2.link} Mbit/s` : null,
+    k2.signal != null ? `${k2.signal} dBm`.replace("-", "−") : null
+  ].filter(Boolean).join(" · ");
+  return b2`<div class="tp-k ${tiefe ? "" : "e0"}" style="margin-left:${Math.min(tiefe, 6) * 16}px">
+    <span class="rund">${SYMBOL2[k2.art] || "•"}</span>
+    <span>${k2.port != null ? b2`<span class="tp-port">${t3("Port")} ${k2.port}</span>` : A}<b>${k2.name}</b><small>${unter}</small></span>
+    <span class="rechts">${k2.abw ? b2`<span class="tp-ab">${k2.abw}</span>` : b2`<span class="punkt ${k2.verbunden ? "" : "rot"}"></span>`}</span></div>`;
+}
+function wlanGruppe(p4, ap, tiefe, f3) {
+  const offen2 = (p4._opt.geraete.aufgeklappt || []).includes(ap.name) || f3.abw || f3.netz;
+  const geraete2 = ap.wlan.filter((x2) => passt2(x2, f3));
+  if (!geraete2.length) return A;
+  const je = {};
+  for (const g2 of geraete2) je[g2.netz || "–"] = (je[g2.netz || "–"] || 0) + 1;
+  const umschalten = () => {
+    const a3 = p4._opt.geraete.aufgeklappt || [];
+    p4.setze("geraete", { aufgeklappt: a3.includes(ap.name) ? a3.filter((x2) => x2 !== ap.name) : [...a3, ap.name] }, false);
+  };
+  return b2`<div class="tp-gruppe" style="margin-left:${Math.min(tiefe, 6) * 16 + 38}px">
+      ${Object.entries(je).map(([n4, z2]) => b2`<span class="tp-vl ${vlanKlasse(geraete2.find((g2) => (g2.netz || "–") === n4).vlan)}">${n4.split(" · ")[0]} ${z2}</span>`)}
+      <button class="leise" @click=${umschalten}>${offen2 ? t3("▾ zuklappen") : t3("▸ aufklappen")}</button></div>
+    ${offen2 ? geraete2.map((g2) => zeile(p4, g2, tiefe + 1, f3)) : A}`;
+}
+function baum(p4, k2, tiefe, f3) {
+  if (tiefe > 0 && !passt2(k2, f3) && k2.art === "geraet") return A;
+  if (tiefe > 0 && (f3.netz || f3.abw) && !passt2(k2, f3)) return A;
+  return b2`${zeile(p4, k2, tiefe, f3)}
+    ${k2.wlan.length ? wlanGruppe(p4, k2, tiefe, f3) : A}
+    ${k2.kinder.map((x2) => baum(p4, x2, tiefe + 1, f3))}`;
+}
+function netzKarte(n4) {
+  const gesamt = 254;
+  return b2`<div class="glas-panel tp-netz">
+    <h4><span><span class="tp-vl ${vlanKlasse(n4.vlan)}">${n4.vlan ? `VLAN ${n4.vlan}` : "Default"}</span> ${n4.name}</span><span class="leise" style="font-size:12px">${t3("{n} online", { n: n4.online })}</span></h4>
+    <dl class="tp-dl"><dt>${t3("Subnetz")}</dt><dd>${n4.subnetz || "–"}</dd><dt>Gateway</dt><dd>${n4.gateway}</dd><dt>DHCP</dt><dd>${n4.dhcp_bereich}</dd></dl>
+    <div class="tp-bel"><i class="fest" style="width:${n4.fest / gesamt * 100}%"></i><i class="dhcp" style="width:${n4.dhcp / gesamt * 100}%"></i></div>
+    <div class="leise" style="font-size:11.5px">${t3("fest {fest} · DHCP {dhcp} von {gesamt} Adressen", { fest: n4.fest, dhcp: n4.dhcp, gesamt })}</div>
+    ${n4.hinweis ? b2`<div class="tp-ab" style="font-size:12px">⚠ ${n4.hinweis}</div>` : !n4.im_plan && n4.hinweis !== void 0 ? A : A}
+  </div>`;
+}
+function topologie(p4, d3) {
+  if (!d3) return b2`<div class="glas-panel block"><div class="leer">${t3("Keine Topologie – UniFi meldet kein Gateway.")}</div></div>`;
+  const o7 = p4._opt.geraete;
+  const sicht = o7.topo === "vlan" ? "vlan" : "anschluss";
+  const f3 = { netz: d3.netze.some((n4) => n4.filter === o7.topo_netz) ? o7.topo_netz : "", abw: !!o7.topo_abw };
+  const chips = b2`<div class="ui-netz">
+    ${[["", t3("Alle Netze")], ...d3.netze.map((n4) => [n4.filter, n4.vlan ? `${n4.name} · ${n4.vlan}` : n4.name])].map(([k2, text]) => b2`<button class="chip glas-panel ${k2 === f3.netz ? "on" : ""}" @click=${() => p4.setze("geraete", { topo_netz: k2 }, false)}>${text}</button>`)}
+    <button class="chip glas-panel ${f3.abw ? "on" : ""}" @click=${() => p4.setze("geraete", { topo_abw: !f3.abw }, false)}>⚠ ${t3("nur Abweichungen")}</button></div>`;
+  return b2`<div class="glas-panel block">
+    <div class="block-kopf"><h3>${t3("Topologie")}</h3>${seg(tl(SICHT), sicht, (v2) => p4.setze("geraete", { topo: v2 }, false))}</div>
+    ${d3.fritz ? b2`<div class="leiste"><button class="knopf" @click=${() => p4.setze("geraete", { fritzkarte: true }, false)}>🛜 ${t3("Sternkarte der FRITZ!Box ›")}</button></div>` : A}
+    ${chips}
+    ${sicht === "anschluss" ? b2`<div class="tp-baum">${baum(p4, d3.baum, 0, f3)}</div>
+        ${f3.abw ? b2`<p class="hinweis">${t3("Nur Geräte mit Abweichung vom Plan, schwachem Signal oder unbekannt – die Wege dorthin bleiben sichtbar.")}</p>` : A}` : b2`<div class="tp-netze">${d3.netze.filter((n4) => !f3.netz || n4.filter === f3.netz).filter((n4) => !f3.abw || n4.hinweis).map(netzKarte)}</div>
+        <p class="hinweis">${d3.plan ? t3("Subnetz und DHCP-Bereich aus dem IP-Plan; was UniFi selbst nicht meldet, steht mit „(Plan)“.") : t3("Ohne IP-Plan: Subnetz aus den Adressen der Geräte.")}</p>`}
+  </div>`;
+}
+
 // src/ansichten/warnungen.js
 var anzahl = (n4) => t3(n4 === 1 ? "{n} Gerät" : "{n} Geräte", { n: n4 });
 var schalter = (an, klick) => b2`<button class="sw ${an ? "on" : ""}" role="switch" aria-checked=${an ? "true" : "false"} @click=${klick}><i></i></button>`;
@@ -5983,27 +6174,30 @@ function warnungenTeil(p4) {
 }
 
 // src/ansichten/geraete.js
-var TEILE = [["geraete", merke("Geräte")], ["wlan", merke("WLAN")], ["karte", merke("Karte")]];
+var TEILE = [["geraete", merke("Geräte")], ["wlan", merke("WLAN")], ["karte", merke("Karte")], ["plan", merke("Plan")]];
 function geraeteReiter(p4, d3) {
   const teil = p4._opt.geraete.teil;
-  return b2`<div class="leiste">${seg(tl(TEILE), teil, (v2) => p4.setze("geraete", { teil: v2 }), false)}</div>
-    ${!d3 ? p4._fehler ? "" : b2`<div class="glas-panel block"><div class="leer">${t3("lädt …")}</div></div>` : teil === "wlan" ? wlan(p4, d3) : geraete(p4, d3)}`;
+  const u3 = p4._daten.uebersicht || {};
+  const teile = TEILE.filter(([k2]) => k2 !== "plan" || u3.ip_plan);
+  const inhalt = teil === "wlan" ? wlan : teil === "karte" ? (p_, d_) => topologie(p_, d_.topologie) : teil === "plan" ? plan : geraete;
+  return b2`<div class="leiste">${seg(tl(teile), teil, (v2) => p4.setze("geraete", { teil: v2, fritzkarte: false }), false)}</div>
+    ${!d3 ? p4._fehler ? "" : b2`<div class="glas-panel block"><div class="leer">${t3("lädt …")}</div></div>` : inhalt(p4, d3)}`;
 }
 var FILTER2 = [["alle", merke("Alle")], ["online", "Online"], ["offline", "Offline"], ["auff", merke("Auffällig")]];
 var PUNKT = { an: ["", "online"], aus: ["grau", "offline"], neu: ["blau", merke("neu")], wackelt: ["amber", merke("wackelt")] };
 var ZU = "WLAN, nicht verbunden";
 var NACH = [["verb", merke("nach Verbindung")], ["art", merke("nach Art")]];
 var NACH_UNIFI = [["netz", merke("nach Netz")], ["anschluss", merke("nach Anschluss")], ["art", merke("nach Art")]];
-var GRUPPE = {
+var GRUPPE2 = {
   verb: ["gruppen", (g2) => g2.verbindung],
   art: ["gruppen_art", (g2) => g2.kat],
   netz: ["gruppen_netz", (g2) => g2.netz],
   anschluss: ["gruppen_anschluss", (g2) => g2.uplink || g2.verbindung]
 };
-var SYMBOL2 = { LAN: "🔌", WLAN: "📶", Powerline: "⚡" };
+var SYMBOL3 = { LAN: "🔌", WLAN: "📶", Powerline: "⚡" };
 var WARNEN = [["gruppe", merke("wie Gruppe")], ["immer", merke("immer")], ["nie", merke("nie")]];
 var NEU = "neu";
-function passt2(g2, filter, suche, netz) {
+function passt3(g2, filter, suche, netz) {
   if (netz && g2.netz !== netz) return false;
   if (filter === "online" && !g2.aktiv) return false;
   if (filter === "offline" && g2.aktiv) return false;
@@ -6017,9 +6211,9 @@ function geraete(p4, d3) {
   const nach = arten.some(([k2]) => k2 === o7.nach) ? o7.nach : arten[0][0];
   const netze = unifi ? d3.gruppen_netz : [];
   const netz = netze.some((n4) => n4.name === o7.netz) ? o7.netz : "";
-  const liste2 = d3.geraete.filter((g2) => passt2(g2, o7.filter, o7.suche, netz));
+  const liste2 = d3.geraete.filter((g2) => passt3(g2, o7.filter, o7.suche, netz));
   const nachArt = nach === "art";
-  const [feld2, schluessel] = GRUPPE[nach];
+  const [feld2, schluessel] = GRUPPE2[nach];
   return b2`<div class="glas-panel block">
     <div class="block-kopf"><h3>${t3("Geräte im Heimnetz")}</h3><span class="leise">${t3("{n} von {gesamt} online · letzte 24 h", { n: d3.online, gesamt: d3.bekannt })}</span></div>
     <div class="leiste">${seg(tl(arten), nach, (v2) => p4.setze("geraete", { nach: v2 }, false))}</div>
@@ -6041,16 +6235,16 @@ function gruppe(p4, gr, geraete2, nachArt, beide) {
     p4.setze("geraete", { zu: offen2 ? [...zu, gr.name] : zu.filter((n4) => n4 !== gr.name) }, false);
   };
   return b2`<details class="ggr" ?open=${offen2}><summary @click=${umschalten}><span>${gr.text || gr.name}</span><span>${t3("{n} von {gesamt} online", { n: gr.online, gesamt: gr.gesamt })} ${offen2 ? "▾" : "▸"}</span></summary>
-    ${offen2 ? geraete2.map((g2) => zeile(p4, g2, nachArt, beide)) : A}</details>`;
+    ${offen2 ? geraete2.map((g2) => zeile2(p4, g2, nachArt, beide)) : A}</details>`;
 }
 var sig2 = (n4) => n4 == null ? A : b2`<span class="ui-sig">${[1, 2, 3, 4].map((i7) => b2`<i class=${i7 <= n4 ? "an" : ""}></i>`)}</span>`;
-function zeile(p4, g2, nachArt, beide) {
+function zeile2(p4, g2, nachArt, beide) {
   const [farbe2, schluessel] = PUNKT[g2.einstufung] ?? ["grau", g2.einstufung];
   const wort = t3(schluessel);
   const zusatz = g2.anschluss || (nachArt ? g2.band || g2.art : g2.band);
   const auf = () => p4.geraetOeffnen(g2.id);
   return b2`<div class="geraet gk" role="button" tabindex="0" aria-label=${`${g2.name} · ${wort} – ${t3("Verlauf öffnen")}`} @click=${auf} @keydown=${taste(auf)}>
-    <span>${SYMBOL2[g2.art.split(" ")[0]] ?? "•"}</span>
+    <span>${SYMBOL3[g2.art.split(" ")[0]] ?? "•"}</span>
     <span class="n">${g2.name}${g2.fest ? b2`<span class="ui-fest" title=${t3("feste IP")}>📌</span>` : A}${beide ? b2`<span class="ui-chip ${g2.herkunft}">${g2.herkunft === "fritz" ? "FRITZ!Box" : "UniFi"}</span>` : A}<small>${g2.ip || "–"}${zusatz ? ` · ${zusatz}` : ""}${g2.anschluss ? sig2(g2.balken) : A}</small></span>
     ${streifen(g2.streifen)}<span class="punkt ${farbe2}" title=${wort} aria-label=${wort}></span></div>`;
 }
@@ -6063,6 +6257,7 @@ function geraetBlatt(p4, b3) {
     <h3>${g2.name}</h3>
     <div class="leise">${g2.ip || "–"} · ${g2.art} · ${t3("Adresse {quelle}", { quelle: g2.quelle })}${g2.zufallsadresse ? ` · ${t3("Zufalls-Adresse")}` : ""}${g2.zuerst ? ` · ${t3("zuerst gesehen {tag}", { tag: tag(g2.zuerst) })}` : ""}</div>
     ${g2.unifi ? unifiDetail(g2.unifi) : A}
+    ${g2.plan ? b2`<dl class="ui-dl" style="margin:0 0 8px"><dt>${t3("Plan")}</dt><dd class=${g2.plan.status === "ok" ? "" : "tp-ab"}>${g2.plan.text}${g2.plan.was_tun ? b2`<br><span class="leise">${g2.plan.was_tun}</span>` : A}</dd></dl>` : A}
     ${g2.kategorien ? b2`<div class="zeile ga-zeile"><span>${t3("Art")} <span class="leise">· ${g2.art_quelle}</span></span>${p4.istAdmin ? b2`<select class="ga-wahl" .value=${l3(g2.art_selbst ? g2.kat : "auto")} @change=${(e6) => {
     if (e6.target.value !== NEU) {
       p4.geraetArt(g2.id, e6.target.value === "auto" ? null : e6.target.value);
@@ -7197,7 +7392,7 @@ function karte2(p4, k2, dunkel) {
 var WOHER = merke("Die Box meldet nur die Entfernung (Ring), nicht die Richtung. Jede Zelle mit voller Kennung schlägt die Integration bei BeaconDB (ohne Schlüssel) und – mit eigenem Schlüssel – bei OpenCellID nach und merkt sich das Ergebnis; es zählt der genauere Fund. Hinaus geht nur die Kennung der Zelle, nie dein Standort. Beide Dienste kennen nicht den Mast selbst, sondern die Orte, an denen Nutzer die Zelle empfangen haben – daher der Kreis für die Genauigkeit. Zellen derselben Sendeanlage (Kennung vor dem Bindestrich) hängen am selben Mast; sein Standort ist das Mittel ihrer Punkte, genauere zählen mehr. Zellen, von denen die Box nur die PCI nennt, lassen sich nicht nachschlagen – auch 5G nicht: Die Box nennt für 5G nur diese Nummer. Bei 5G-NSA hängt die 5G-Zelle aber meist am selben Mast wie die LTE-Ankerzelle, deshalb steht dort „4G + 5G (vermutlich)“, solange 5G mitläuft. Die Namen der Zellen erscheinen beim Hineinzoomen. Zoomen mit ＋/−, Mausrad oder zwei Fingern, ziehen zum Verschieben, ⌖ zeigt wieder alles. Die Kartenkacheln lädt dein Browser von basemap.at (Server der Stadt Wien) oder OpenStreetMap; der Anbieter sieht dabei den Kartenausschnitt, nicht mehr. Die gewählte Grundlage merkt sich dein Browser. „📡 Masten (OSM)“ zeigt Funkmasten, die in OpenStreetMap eingetragen sind – echte Bauwerke, aber meist ohne Betreiber. Orange umrandet ist der Mast, der am nächsten am geschätzten Mast der Zellen steht (höchstens 1,5 km daneben); ist der nicht bekannt, der Mast, dessen Entfernung am besten zur Entfernung laut Box passt – die schwankt je Zelle aber stark. Ein Hinweis, kein Beweis. Zellen einer Sendeanlage, die einmal gefunden wurden, zählen einen Monat lang mit – auch wenn die Box gerade an einem Sektor hängt, den keine Datenbank kennt. Antippen eines Masts zeigt Entfernung und Richtung und – mit OpenCellID-Schlüssel – Anbieter und Technik der Zellen, die OpenCellID in höchstens 500 m Abstand kennt (aus dem Datenabzug für ganz Österreich, einmal im Monat geladen und hier ausgewertet). ⛶ öffnet die Karte über die ganze Seite. Die Integration fragt dafür einmal im Monat einen großen Ausschnitt auf festem Raster bei OpenStreetMap ab; daraus lässt sich deine Wohnung nur auf etwa 22 × 15 km eingrenzen.");
 
 // src/ansichten/internet.js
-var SYMBOL3 = { mobilfunk: "📶", dsl: "☎️", glasfaser: "💡", kabel: "📺", extern: "📶" };
+var SYMBOL4 = { mobilfunk: "📶", dsl: "☎️", glasfaser: "💡", kabel: "📺", extern: "📶" };
 var ABZEICHEN = { gut: "gruen", knapp: "amber-b", schlecht: "rot-b" };
 var QUELLE = { automatisch: merke("automatisch erkannt"), festgelegt: merke("festgelegt") };
 var lade = () => b2`<div class="glas-panel block"><div class="leer">${t3("lädt …")}</div></div>`;
@@ -7210,7 +7405,7 @@ function iz(name, w2, unter = "") {
 }
 function zugangZeile(p4, z2) {
   return b2`<div class="glas-panel block iq">
-    <span class="iq-ic">${SYMBOL3[z2.art] ?? "🌐"}</span>
+    <span class="iq-ic">${SYMBOL4[z2.art] ?? "🌐"}</span>
     <span><b>${z2.titel}</b><small>${[z2.geraet, z2.weg_text, z2.ersatz_text ? t3("Ersatz: {text}", { text: z2.ersatz_text }) : ""].filter(Boolean).join(" · ")}</small>
       ${z2.abweichung ? b2`<small class="amber-t">${t3("Die FRITZ!Box meldet etwas anderes: {vorschlag}", { vorschlag: z2.abweichung })}</small>` : A}</span>
     <span class="iq-r"><span class="badge">${t3(QUELLE[z2.quelle] ?? z2.quelle)}</span>
@@ -7228,7 +7423,7 @@ function internet(p4, d3) {
 function fritzInternet(p4, d3) {
   const z2 = d3.zugang;
   const sicht = p4._opt.internet.sicht === "ersatz" && d3.ersatz ? "ersatz" : "haupt";
-  const knoepfe = [["haupt", `${SYMBOL3[z2.art] ?? "🌐"} ${art(z2)}`], ...d3.ersatz ? [["ersatz", t3("📶 Ersatz")]] : []];
+  const knoepfe = [["haupt", `${SYMBOL4[z2.art] ?? "🌐"} ${art(z2)}`], ...d3.ersatz ? [["ersatz", t3("📶 Ersatz")]] : []];
   const inhalt = sicht === "ersatz" ? ersatz(d3.ersatz) : z2.art === "dsl" ? dsl(d3.dsl) : z2.art === "glasfaser" ? glasfaser(d3.glasfaser) : z2.art === "kabel" ? kabel(d3.kabel) : z2.art === "extern" ? extern(p4, d3) : z2.art === "mobilfunk" && d3.mobilfunk ? mobilfunk(p4, d3.mobilfunk) : b2`<div class="glas-panel block"><div class="leer">${t3("Die Box meldet noch nicht, woher das Internet kommt – sie wird alle 10 Minuten gefragt.")}</div></div>`;
   return b2`${zugangZeile(p4, z2)}
     ${knoepfe.length > 1 ? b2`<div class="leiste">${seg(knoepfe, sicht, (v2) => p4.setze("internet", { sicht: v2 }, false), false)}</div>` : A}
@@ -7551,7 +7746,7 @@ var WAHL2 = {
 };
 var ERSATZ = [["auto", merke("automatisch")], ["kein", merke("keiner")]];
 var STUFEN = { muss: merke("Muss"), soll: merke("Soll – empfohlen"), kann: merke("Kann – optional") };
-var ZEICHEN = { ok: "✓", fehlt: "!", muss: "✕", aus: "–" };
+var ZEICHEN2 = { ok: "✓", fehlt: "!", muss: "✕", aus: "–" };
 function einstellungenBlatt(p4) {
   const e6 = p4._daten.einstellungen;
   const teil = p4._blatt.teil || "speed";
@@ -7688,7 +7883,7 @@ function einrichtung(p4) {
   const kopf = d3.muss_fehlt ? b2`<div class="vs-kopf"><b class="rot-t">${t3(d3.muss_fehlt === 1 ? "{n} Voraussetzung fehlt" : "{n} Voraussetzungen fehlen", { n: d3.muss_fehlt })}</b> – ${t3("was dann fehlt, steht in der Zeile. Fehlen FRITZ!Box Tools oder Recorder, auch unter Einstellungen › System › Reparaturen.")}</div>` : d3.soll_fehlt ? b2`<div class="vs-kopf"><b class="amber-t">${t3("{n} empfohlen", { n: d3.soll_fehlt })}</b> – ${t3(d3.soll_fehlt === 1 ? "Heimnetz läuft, mit diesem Teil zeigt es mehr." : "Heimnetz läuft, mit diesen Teilen zeigt es mehr.")}</div>` : b2`<div class="vs-kopf"><b class="ok">${t3("Alles Nötige ist eingerichtet.")}</b></div>`;
   return b2`${kopf}
     ${d3.stufen.map((s4) => b2`<div class="vs-stufe"><span>${t3(STUFEN[s4.stufe] || s4.stufe)}</span><span>${t3("{ok} von {von}", { ok: s4.ok, von: s4.von })}</span></div>
-      ${s4.teile.map((x2) => b2`<div class="vs" data-teil=${x2.schluessel}><span class="vs-st ${x2.status}">${ZEICHEN[x2.status] || ""}</span><span>${x2.name}<small>${x2.wofuer}</small></span>
+      ${s4.teile.map((x2) => b2`<div class="vs" data-teil=${x2.schluessel}><span class="vs-st ${x2.status}">${ZEICHEN2[x2.status] || ""}</span><span>${x2.name}<small>${x2.wofuer}</small></span>
         <span class="vs-r">${x2.stand ? b2`<span class="leise">${x2.stand}</span>` : A}${x2.hinweis ? b2`<span class="leise">${x2.hinweis}</span>` : A}${x2.aktionen.map((a3) => b2`<button class=${a3.blau ? "blau" : ""} @click=${() => p4.einrichtungAktion(a3)}>${a3.text}</button>`)}</span></div>`)}`)}
     <p class="hinweis" style="margin-top:8px">${t3("Heimnetz installiert nichts selbst: die Knöpfe öffnen Home Assistant oder HACS an der richtigen Stelle. Nach einem Download aus HACS Home Assistant neu starten, dann einrichten. Geprüft wird beim Öffnen dieses Reiters.")}</p>`;
 }
@@ -7700,9 +7895,9 @@ function diagnoseLog(p4) {
     <button class="sw ${d3 && d3.an ? "on" : ""}" role="switch" aria-checked=${d3 && d3.an ? "true" : "false"} aria-label=${t3("Diagnose-Log")} ?disabled=${!d3} @click=${() => p4.dlogBefehl("diagnoselog/setzen", { an: !d3.an })}><i></i></button></div>`;
   const fein = fehler ? b2`<p class="fein">${fehler}</p>` : A;
   if (!d3 || !d3.an && !d3.eintraege) return b2`<div class="dl">${schalter2}${fein}</div>`;
-  const passt3 = (z2) => filter === "alle" || (filter === "auffaellig" ? z2.auffaellig : z2.kat === filter);
+  const passt4 = (z2) => filter === "alle" || (filter === "auffaellig" ? z2.auffaellig : z2.kat === filter);
   let letzter = "";
-  const zeilen2 = d3.zeilen.filter(passt3).flatMap((z2) => {
+  const zeilen2 = d3.zeilen.filter(passt4).flatMap((z2) => {
     const kopf = tag(z2.t);
     const neu = kopf !== letzter;
     letzter = kopf;
@@ -8032,16 +8227,16 @@ function seit(g2) {
 var ping = (g2) => g2.ping == null ? t3("kein Ping eingerichtet") : g2.ping ? t3("antwortet") : t3("antwortet nicht");
 var box = (g2) => g2.box == null ? t3("nicht in der Geräteliste") : g2.box ? t3("online") : t3("offline");
 function reihe(p4, g2, offen2) {
-  const plan = g2.plaene.length ? `⏰ ${g2.plaene.join(" · ")}` : "";
+  const plan2 = g2.plaene.length ? `⏰ ${g2.plaene.join(" · ")}` : "";
   const auf = () => p4.wolOffen(offen2 ? null : g2.id);
   return b2`<div class="wl-r ${offen2 ? "offen" : ""}" role="button" tabindex="0" aria-expanded=${offen2 ? "true" : "false"} @click=${auf} @keydown=${taste(auf)}>
     <span class="wl-name"><span class="punkt ${PUNKT4[g2.zustand]}"></span><span>${g2.symbol}</span><b>${g2.name}</b></span>
     <span class="wl-k">${g2.ip || "–"} · ${g2.weg}</span>
     <span class="wl-k">${ping(g2)}</span>
     <span class="wl-mini">${streifen(g2.streifen)}</span>
-    <span class="wl-k">${plan || b2`<span class="leise">${t3("kein Zeitplan")}</span>`}</span>
+    <span class="wl-k">${plan2 || b2`<span class="leise">${t3("kein Zeitplan")}</span>`}</span>
     <span class="wl-aktion">${aktion(p4, g2)}</span>
-    <span class="wl-info">${seit(g2)} · ${g2.ip || "–"} · ${g2.weg}${plan ? ` · ${plan}` : ""}</span>
+    <span class="wl-info">${seit(g2)} · ${g2.ip || "–"} · ${g2.weg}${plan2 ? ` · ${plan2}` : ""}</span>
   </div>`;
 }
 function detail(p4, g2) {
@@ -8150,13 +8345,13 @@ function schritt12(p4, b3) {
   const k2 = b3.kandidaten;
   if (!k2) return b2`<div class="leer">${t3("lädt …")}</div>`;
   const such = (b3.suche || "").toLowerCase();
-  const passt3 = (x2) => !such || x2.name.toLowerCase().includes(such) || (x2.ip || "").includes(such);
+  const passt4 = (x2) => !such || x2.name.toLowerCase().includes(such) || (x2.ip || "").includes(such);
   return b2`
     <label class="feld"><input type="search" placeholder=${t3("Gerät suchen …")} .value=${b3.suche || ""} @input=${(e6) => p4.wolSetze({ suche: e6.target.value })}></label>
     <div class="vs-stufe"><span>${t3("Gute Kandidaten")}</span><span class="leise">${t3("per Kabel · PC, Server, NAS")}</span></div>
-    ${k2.gut.filter(passt3).map((x2) => wahl(p4, b3, x2))}
+    ${k2.gut.filter(passt4).map((x2) => wahl(p4, b3, x2))}
     ${k2.gut.length ? A : b2`<div class="leer">${t3("Kein PC oder Server per Kabel gefunden.")}</div>`}
-    ${k2.weitere.length ? b2`<div class="vs-stufe"><span>${t3("Weitere")}</span><span class="leise">${t3("meist nicht weckbar")}</span></div>${k2.weitere.filter(passt3).map((x2) => wahl(p4, b3, x2))}` : A}
+    ${k2.weitere.length ? b2`<div class="vs-stufe"><span>${t3("Weitere")}</span><span class="leise">${t3("meist nicht weckbar")}</span></div>${k2.weitere.filter(passt4).map((x2) => wahl(p4, b3, x2))}` : A}
     ${k2.ausgeblendet ? b2`<div class="zeile"><span class="leise">📱 ${t3("{n} Handys, Tablets, Steckdosen …", { n: k2.ausgeblendet })}</span><span class="leise">${t3("nicht weckbar · ausgeblendet")}</span></div>` : A}
     <p class="hinweis">${t3("Ob ein Gerät Wake on LAN kann, meldet es nirgends – das zeigt erst der Test im 3. Schritt. Die Vorschläge kommen aus der Geräteliste der FRITZ!Box: Anschlussart, Hardware-Adresse und Art des Geräts.")}</p>`;
 }
@@ -8248,7 +8443,7 @@ function wolBlatt(p4) {
 }
 
 // src/heimnetz-panel.js
-var VERSION = true ? "0.42.0" : "entwicklung";
+var VERSION = true ? "0.43.0" : "entwicklung";
 var REITER = [
   ["uebersicht", merke("Übersicht")],
   ["speedtest", merke("Speedtest")],
@@ -8262,7 +8457,7 @@ var REITER = [
   ["wol", merke("Wake on LAN")]
   // 11.12.2026: Geräte einschalten (nur einschalten), Zeitpläne
 ];
-var SYMBOL4 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️", wol: "💤" };
+var SYMBOL5 = { uebersicht: "🏠", speedtest: "⚡", geraete: "📱", internet: "🌐", verbrauch: "📊", protokoll: "📋", waechter: "🛡️", wol: "💤" };
 var ANSICHT = { uebersicht, speedtest, geraete: geraeteReiter, internet, verbrauch, protokoll, waechter, wol };
 var NEU_LADEN_MS = 6e4;
 var SCHNELL_MS = 5e3;
@@ -8486,7 +8681,11 @@ var HeimnetzPanel = class extends i4 {
   /** Welche Daten der gewählte Reiter braucht; „Geräte“ lädt nur den gewählten Teil (Geräte oder WLAN). */
   get _datenReiter() {
     if (this._reiter !== "geraete") return this._reiter;
-    return { wlan: "wlan", karte: "netzkarte" }[this._opt.geraete.teil] || "geraete";
+    return { wlan: "wlan", karte: "netzkarte", plan: "plan" }[this._opt.geraete.teil] || "geraete";
+  }
+  /** 1.13: Fenster eines Eintrags im Plan (Soll, Ist, was zu tun ist). */
+  planOeffnen(zeile3) {
+    this._blatt = { art: "plan", zeile: zeile3 };
   }
   /** 1.1: Fenster „Befunde und Ereignisse“ (Tipp auf die Meldezeile der Übersicht). */
   befundeOeffnen() {
@@ -8684,9 +8883,9 @@ var HeimnetzPanel = class extends i4 {
     })[r5.ergebnis] || t3("{name}: Paket gesendet", { name: g2?.name }));
   }
   /** Fenster „Zeitplan“: `plan` zum Bearbeiten, sonst neu (für `geraet`, sonst das erste Gerät). */
-  wolPlanOeffnen(plan, geraet) {
+  wolPlanOeffnen(plan2, geraet) {
     const geraete2 = (this._daten.wol?.geraete || []).filter((g2) => g2.hinweis !== "standby");
-    const form = plan ? { id: plan.id, geraet: plan.geraet, zeit: plan.zeit, tage: [...plan.tage], ohne_feiertage: plan.ohne_feiertage, nachsenden: plan.nachsenden, warnen: plan.warnen, an: plan.an } : { geraet: geraet || geraete2[0]?.id || "", zeit: "07:00", tage: [0, 1, 2, 3, 4], ohne_feiertage: false, nachsenden: true, warnen: true, an: true };
+    const form = plan2 ? { id: plan2.id, geraet: plan2.geraet, zeit: plan2.zeit, tage: [...plan2.tage], ohne_feiertage: plan2.ohne_feiertage, nachsenden: plan2.nachsenden, warnen: plan2.warnen, an: plan2.an } : { geraet: geraet || geraete2[0]?.id || "", zeit: "07:00", tage: [0, 1, 2, 3, 4], ohne_feiertage: false, nachsenden: true, warnen: true, an: true };
     this._blatt = { art: "wolplan", form, fehler: "", frage: false, laeuft: false };
   }
   wolPlanSetze(werte) {
@@ -8716,8 +8915,8 @@ var HeimnetzPanel = class extends i4 {
     this._blatt = null;
     await this._wol("wol/plan", { loeschen: b3.form.id }, () => t3("Zeitplan gelöscht"));
   }
-  async wolPlanAn(plan, an) {
-    const { id, geraet, zeit: zeit3, tage, ohne_feiertage, nachsenden, warnen } = plan;
+  async wolPlanAn(plan2, an) {
+    const { id, geraet, zeit: zeit3, tage, ohne_feiertage, nachsenden, warnen } = plan2;
     await this._wol("wol/plan", { plan: { id, geraet, zeit: zeit3, tage, ohne_feiertage, nachsenden, warnen, an } });
   }
   /** Fenster „Wake on LAN hinzufügen“ (3.9): Kandidaten aus der Geräteliste holen. */
@@ -9465,7 +9664,7 @@ var HeimnetzPanel = class extends i4 {
   _blattInhalt() {
     const b3 = this._blatt;
     if (!b3) return A;
-    const art2 = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt }[b3.art];
+    const art2 = { einstellungen: einstellungenBlatt, melden: meldenBlatt, github: githubBlatt, meldungen: meldungenBlatt, bild: bildBlatt, messung: messungBlatt, waechter: waechterBlatt, befunde: befundeBlatt, wol: wolBlatt, wolplan: wolPlanBlatt, plan: planBlatt }[b3.art];
     return art2 ? art2(this) : geraetBlatt(this, b3);
   }
   render() {
@@ -9473,7 +9672,7 @@ var HeimnetzPanel = class extends i4 {
     const u3 = this._daten.uebersicht;
     const ansicht = ANSICHT[this._reiter];
     const daten = this._reiter === "uebersicht" ? u3 : this._daten[this._datenReiter];
-    const karte4 = this._reiter === "geraete" && this._opt.geraete.teil === "karte";
+    const karte4 = this._reiter === "geraete" && this._opt.geraete.teil === "karte" && (!(this._daten.netzkarte && this._daten.netzkarte.topologie) || this._opt.geraete.fritzkarte);
     return b2`
       <div class="wurzel ${hell ? "hell" : ""}" lang=${sprache()}>
         <div class="ui"><div class="app">
@@ -9482,7 +9681,7 @@ var HeimnetzPanel = class extends i4 {
           </div>
           ${this.narrow ? b2`<button class="menue-knopf glas-panel" title=${t3("Menü")} @click=${() => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))}>☰</button>` : A}
           <nav class="glas-nav glas-panel ${this._reiterListe.length > 6 ? "sieben" : ""}" aria-label=${t3("Reiter")}>
-            ${this._reiterListe.map(([k2, name]) => b2`<button class=${k2 === this._reiter ? "on" : ""} aria-current=${k2 === this._reiter ? "page" : "false"} data-symbol=${SYMBOL4[k2]} title=${t3(name)} aria-label=${t3(name)} @click=${() => this.geh(k2)}><span class="nt">${t3(name)}</span></button>`)}
+            ${this._reiterListe.map(([k2, name]) => b2`<button class=${k2 === this._reiter ? "on" : ""} aria-current=${k2 === this._reiter ? "page" : "false"} data-symbol=${SYMBOL5[k2]} title=${t3(name)} aria-label=${t3(name)} @click=${() => this.geh(k2)}><span class="nt">${t3(name)}</span></button>`)}
           </nav>
           ${karte4 ? netzkarte(this, this._daten.netzkarte, u3, this._fehler) : b2`<div class="scroll" @scroll=${() => this._gescrollt()}><div class="seite ${this._laedt ? "laden" : ""}">
             ${this._reiter === "uebersicht" && u3 ? A : this._kopf(u3)}
@@ -9504,7 +9703,7 @@ if (!customElements.get("heimnetz-panel")) customElements.define("heimnetz-panel
 export {
   HeimnetzPanel,
   REITER,
-  SYMBOL4 as SYMBOL,
+  SYMBOL5 as SYMBOL,
   VERSION,
   istBildDatei
 };

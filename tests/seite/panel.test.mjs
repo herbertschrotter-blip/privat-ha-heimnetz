@@ -2389,3 +2389,92 @@ test('Internet mit UniFi: WAN-Karten, Verlauf mit Lücke, Wechsel; FRITZ!Box als
   await reiter(el, 'Internet');
   assert.ok(el.shadowRoot.querySelector('details.ui-fritz'));
 });
+
+// ── UniFi Etappe 3 (1.13 Version 0.1): Topologie und Plan ──
+const KN = (art, name, extra = {}) => ({ art, name, ip: '', port: null, poe: null, link: null, verbunden: true, netz: '', vlan: null, signal: null, ports: null, abw: '', kinder: [], wlan: [], ...extra });
+const TOPO = {
+  plan: true, fritz: true,
+  baum: KN('gateway', 'Cloud Gateway Fiber', { ip: '192.168.1.1', kinder: [
+    KN('switch', 'USW Pro Max 16 PoE', { port: 9, ports: [4, 16], kinder: [
+      KN('ap', 'U7 Outdoor', { port: 1, poe: 6.2, wlan: [
+        KN('geraet', 'Shelly', { netz: 'Smart Home · VLAN 171', vlan: 171, signal: -62 }),
+        KN('geraet', 'Raff 6', { netz: 'Smart Home · VLAN 171', vlan: 171, signal: -79, abw: 'schwach' }),
+        KN('geraet', 'Handy', { netz: 'Default', signal: -55 })] }),
+      KN('geraet', 'Home Assistant', { port: 14, netz: 'Server · VLAN 173', vlan: 173, abw: 'ist .30' })] })] }),
+  netze: [
+    { name: 'Smart Home', vlan: 171, online: 2, fest: 2, dhcp: 0, subnetz: '192.168.171.0/24', gateway: '.1', dhcp_bereich: '.200 – .249 (Plan)', im_plan: true, hinweis: '1 nicht im Plan', filter: 'Smart Home · VLAN 171' },
+    { name: 'Default', vlan: null, online: 1, fest: 0, dhcp: 1, subnetz: '192.168.1.0/24', gateway: '.1', dhcp_bereich: 'automatisch', im_plan: true, hinweis: '', filter: 'Default' },
+  ],
+};
+
+test('Topologie: Baum mit Ports und PoE, WLAN als VLAN-Chips zum Aufklappen, Filter je Netz und nur Abweichungen, nach VLAN', async () => {
+  const hass = machHass();
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/netzkarte' ? { ...DATEN.netzkarte, topologie: TOPO } : DATEN[msg.type.replace('heimnetz/', '')]);
+  const el = await seite(hass);
+  await reiter(el, 'Geräte');
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === 'Karte').click();
+  await warten(20);
+  assert.ok(!el.shadowRoot.querySelector('.nk-buehne'), 'keine Sternkarte mit UniFi');
+  let tx = text(el);
+  assert.match(tx, /Cloud Gateway Fiber.*Port 9\s*USW Pro Max 16 PoE.*4 von 16 Ports belegt.*Port 1\s*U7 Outdoor.*PoE 6,2 W/s);
+  assert.match(tx, /Smart Home 2.*Default 1.*aufklappen/s);
+  assert.ok(!/Shelly/.test(tx), 'WLAN-Geräte erst nach Aufklappen');
+  [...el.shadowRoot.querySelectorAll('.tp-gruppe button')][0].click();
+  await warten(10);
+  assert.match(text(el), /Shelly.*Raff 6.*schwach.*Handy/s);
+  // Chip je Netz: Geräte dieses Netzes bleiben (Schlüssel wie „netz“ der Knoten)
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => b.textContent === 'Smart Home · 171').click();
+  await warten(10);
+  tx = text(el);
+  assert.match(tx, /Shelly.*Raff 6/s);
+  assert.ok(!/Handy|Home Assistant/.test(tx));
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => b.textContent === 'Alle Netze').click();
+  await warten(10);
+  [...el.shadowRoot.querySelectorAll('.ui-netz .chip')].find((b) => /nur Abweichungen/.test(b.textContent)).click();
+  await warten(10);
+  tx = text(el);
+  assert.match(tx, /Raff 6.*Home Assistant.*ist \.30/s);
+  assert.ok(!/Shelly|Handy/.test(tx));
+  assert.match(tx, /USW Pro Max 16 PoE/, 'Weg bleibt sichtbar');
+  [...el.shadowRoot.querySelectorAll('.block-kopf .seg button')].find((b) => b.textContent === 'nach VLAN').click();
+  await warten(10);
+  tx = text(el);
+  assert.match(tx, /VLAN 171 Smart Home.*192\.168\.171\.0\/24.*\.200 – \.249 \(Plan\).*1 nicht im Plan/s);
+  assert.ok(!/Default/.test(el.shadowRoot.querySelector('.tp-netze').textContent), 'nur Abweichungen: Default ohne Hinweis fehlt');
+  // mit Box: Sternkarte umschaltbar
+  [...el.shadowRoot.querySelectorAll('button.knopf')].find((b) => /Sternkarte der FRITZ!Box/.test(b.textContent)).click();
+  await warten(20);
+  assert.ok(el.shadowRoot.querySelector('.nk-zurueck'), 'Sternkarte der Box');
+});
+
+test('Plan: nur mit eingelesenem Plan, Zähler filtern, Fenster mit Plan, Wirklichkeit und Was tun', async () => {
+  const hass = machHass();
+  const zeile = (status, name, kurz, extra = {}) => ({ status, name, unter: 'Flur · Smart Home 171 · Plan 192.168.171.61', kurz, rot: false, id: null, plan: { ip: '192.168.171.61', netz: 'Smart Home 171', modell: 'Shelly Dimmer', funktion: 'Licht', raum: 'Flur', bedienung: 'ST08', eingebaut: true }, ist: null, was_tun: '', ...extra });
+  const plan = { vorhanden: true, quelle: 'IP-Plan.xlsx', datum: '26.11.2026', geplant: 3, zahlen: { ip: 1, netz: 0, fehlt: 1, neu: 0, ok: 1 }, zeilen: [
+    zeile('ip', 'Wandlicht', 'ist .203', { ist: { ip: '192.168.171.203', netz: 'Smart Home · VLAN 171', aktiv: true, fest: false }, was_tun: 'In UniFi beim Gerät „Feste IP“ = 192.168.171.61 setzen.', id: 'x1' }),
+    zeile('fehlt', 'Raff 4', 'nicht eingebaut'),
+    zeile('ok', 'Wohnlicht', 'online', { ist: { ip: '192.168.171.51', netz: '', aktiv: true, fest: true } })] };
+  let mit = false;
+  hass.callWS = async (msg) => (msg.type === 'heimnetz/uebersicht' ? { ...DATEN.uebersicht, ip_plan: mit } : msg.type === 'heimnetz/plan' ? plan : DATEN[msg.type.replace('heimnetz/', '')]);
+  let el = await seite(hass);
+  await reiter(el, 'Geräte');
+  assert.ok(![...el.shadowRoot.querySelectorAll('.leiste .seg button')].some((b) => b.textContent === 'Plan'), 'ohne Plan kein Teil');
+  el.remove();
+  mit = true;
+  el = await seite(hass);
+  await reiter(el, 'Geräte');
+  [...el.shadowRoot.querySelectorAll('.leiste .seg button')].find((b) => b.textContent === 'Plan').click();
+  await warten(20);
+  let tx = text(el);
+  assert.match(tx, /IP-Plan vom 26\.11\.2026 · 3 geplante Geräte/);
+  assert.match(tx, /Abweichungen.*Wandlicht.*ist \.203.*Fehlen \(geplant, nie gesehen\).*Raff 4.*Wie geplant.*Wohnlicht/s);
+  assert.ok(!/falsches Netz/.test(el.shadowRoot.querySelector('.tp-zahlen').textContent), 'Zähler mit 0 fehlen');
+  [...el.shadowRoot.querySelectorAll('.tp-zahlen .chip')].find((b) => /andere IP/.test(b.textContent)).click();
+  await warten(10);
+  assert.equal(el.shadowRoot.querySelectorAll('.tp-zeile').length, 1);
+  el.shadowRoot.querySelector('.tp-zeile').click();
+  await warten(10);
+  tx = el.shadowRoot.querySelector('.sheet').textContent;
+  assert.match(tx, /Wandlicht.*Plan.*192\.168\.171\.61.*Wirklich.*192\.168\.171\.203.*DHCP.*Was tun.*Feste IP.*Bedienung.*ST08.*Heimnetz ändert nichts in UniFi/s);
+  assert.match(tx, /Gerät öffnen/);
+});

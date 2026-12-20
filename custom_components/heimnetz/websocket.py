@@ -19,6 +19,7 @@ from . import warnungen as wd
 from .const import CONF_MODEM_KENNWORT, CONF_SHELLY_KENNWORT, DOMAIN, SEITEN_SPRACHE
 from .diagnoselog import Diagnoselog
 from .logik import auswertung as aw
+from .logik import plan as pl
 from .logik import vorgeschaltet as ve
 from .logik import warnungen as wn
 from .logik import zugang as zg
@@ -876,6 +877,45 @@ async def _waechter_blinken(
     await _waechter_tun(hass, connection, msg, tun)
 
 
+# ── UniFi Etappe 3: IP-Plan (20.12.2026) ──
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/plan"})
+@websocket_api.async_response
+async def _plan(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if lz := _laufzeit(hass, connection, msg):
+        connection.send_result(msg["id"], await ansichten.plan(hass, lz))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/plan/setzen",
+        vol.Required("plan"): vol.Any(None, dict),  # None = entfernen
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _plan_setzen(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """IP-Plan als Sollwert speichern (eingelesen über Claude aus Herberts Excel-Liste, ohne Kennwörter)."""
+    if not (lz := _laufzeit(hass, connection, msg)):
+        return
+    try:
+        p = None if msg["plan"] is None else pl.pruefen(msg["plan"])
+    except (Ungueltig, AttributeError, TypeError) as err:
+        text_ = err.text(ansichten.sprache(hass)) if isinstance(err, Ungueltig) else "Plan ungültig"
+        connection.send_error(msg["id"], "ungueltig", text_)
+        return
+    await lz.einstellungen.async_ip_plan_setzen(p)
+    connection.send_result(
+        msg["id"],
+        {"ok": True, "geraete": len(p.geraete) if p else 0, "netze": len(p.netze) if p else 0},
+    )
+
+
 # ── Wake on LAN (11.12.2026) ──
 
 
@@ -1035,6 +1075,8 @@ BEFEHLE = (
     _messung_loeschen,
     _geraete,
     _netzkarte,
+    _plan,
+    _plan_setzen,
     _geraet,
     _geraet_art,
     _mobilfunk,

@@ -235,7 +235,8 @@
    "wol"
   ],
   "fritz_kurz": null,
-  "wol": null
+  "wol": null,
+  "ip_plan": false
  },
  "speedtest": {
   "groesse": "down",
@@ -2857,7 +2858,8 @@
    "wert": "immer",
    "gruppe": false
   },
-  "unifi": null
+  "unifi": null,
+  "plan": null
  },
  "speedtest/kachel": {
   "tag": 3,
@@ -4279,7 +4281,8 @@
      "signal": 18
     }
    ]
-  }
+  },
+  "topologie": null
  },
  "wol": {
   "an": 1,
@@ -4400,5 +4403,8 @@
   },
   "pruefung": null,
   "aktiv": false
+ },
+ "plan": {
+  "vorhanden": false
  }
 }

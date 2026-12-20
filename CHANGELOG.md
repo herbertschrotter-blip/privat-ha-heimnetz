@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.43.0]
+
+**UniFi, Etappe 3** – Topologie und IP-Plan (Mockup 1.13 Version 0.1, abgenommen am 20.12.2026):
+
+- **Geräte › Karte** zeigt mit UniFi die Topologie: nach Anschluss als Baum ab dem Gateway (Switch mit Ports, belegten
+  Ports und PoE, Access Point mit den Geräten im WLAN als VLAN-Chips zum Aufklappen) oder nach VLAN (je Netz Subnetz,
+  Gateway, DHCP-Bereich, Belegung fest/DHCP, Abweichungen). Filter je Netz und „nur Abweichungen“ (Wege dorthin bleiben
+  sichtbar). Ohne UniFi bleibt die Sternkarte der FRITZ!Box.
+- **Geräte › Plan** (nur mit eingelesenem IP-Plan): Abgleich je Gerät über die Hardware-Adresse, sonst die IP – wie
+  geplant, andere IP, falsches Netz, fehlt, nicht im Plan; Zähler als Filter, Suche, Fenster mit Plan, Wirklichkeit
+  und was zu tun ist. Im Gerätefenster eine Zeile „Plan“. Heimnetz ändert nichts in UniFi.
+- Neue WebSocket-Befehle `plan` und `plan/setzen` (nur Admins; der Plan liegt im Einstellungsspeicher, Schlüssel
+  `ip_plan`).
+
 ## [0.42.0]
 
 **UniFi, Etappe 2** – Geräte und Internet mit UniFi (Mockups 1.3 und 1.4 Version 0.2, abgenommen am 20.12.2026):

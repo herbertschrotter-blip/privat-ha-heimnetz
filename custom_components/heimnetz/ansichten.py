@@ -37,6 +37,7 @@ from .logik import netzansichten as na
 from .logik import netzkarte as nk
 from .logik import ocid as lc
 from .logik import osm as lo
+from .logik import plan as pl
 from .logik import sammeln as sm
 from .logik import unifi as uf
 from .logik import verbrauch as vb
@@ -434,9 +435,13 @@ def netzkarte_daten(
 
 
 async def netzkarte(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
-    return await hass.async_add_executor_job(
-        netzkarte_daten, lz, _jetzt(), ha_geraete(hass), sprache(hass)
-    )
+    s, ha = sprache(hass), ha_geraete(hass)  # Geräteregister nur im Event-Loop lesen
+
+    def blockierend() -> dict[str, Any]:
+        # UniFi Etappe 3: mit UniFi zeigt die Karte die Topologie (1.13); mit Box ist die Sternkarte umschaltbar
+        return netzkarte_daten(lz, _jetzt(), ha, s) | {"topologie": topologie_daten(lz, s)}
+
+    return await hass.async_add_executor_job(blockierend)
 
 
 ADRESSQUELLE = {"Static": merke("fest im Gerät eingestellt"), "DHCP": "FRITZ!Box (DHCP)"}
@@ -517,6 +522,22 @@ async def geraet(
         # WU-0010: „🔔 Bei offline warnen“ – Ausnahme des Geräts und was seine Art sagt
         "warnen": {"wert": w.ausnahme(kennung), "gruppe": w.art_an(art.kat)},
         "unifi": _unifi_geraet(lz, g.mac, s),
+        "plan": _plan_geraet(lz, g.mac, s),
+    }
+
+
+def _plan_geraet(lz: Laufzeit, mac: str, s: str) -> dict[str, Any] | None:
+    """Fenster eines Geräts: was der IP-Plan dazu sagt (Etappe 3)."""
+    x = next((x for x in _treffer(lz) if x.ist is not None and x.ist.mac == mac.upper()), None)
+    if x is None or x.plan is None:
+        return None
+    g = x.plan
+    return {
+        "status": x.status,
+        "text": " · ".join(
+            v for v in (g.name, g.raum, g.ip, "✓" if x.status == pl.OK else pl.kurz(x, s)) if v
+        ),
+        "was_tun": pl.was_tun(x, s),
     }
 
 
@@ -1604,6 +1625,7 @@ async def uebersicht(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
         "box_erreichbar": s.box_erreichbar,
         "quellen": q,
         "reiter": reiter,
+        "ip_plan": lz.einstellungen.ip_plan is not None,  # Etappe 3: Teil „Plan“ unter Geräte
         # 1.1 „Lagebild“: fertig für die Seite
         "kopf": lb.kopf(
             router_ok,
@@ -1810,4 +1832,211 @@ def einstellungen(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
             "eintrag": ookla.eintrag if ookla else None,
             "tests": len(alle_finden(hass)),
         },
+    }
+
+
+# ── UniFi Etappe 3 (1.13 Version 0.1): Plan und Topologie ──
+def _ist(lz: Laufzeit) -> list[pl.Ist]:
+    """Alle Geräte, wie das Netz sie kennt (Box und UniFi), für den Abgleich mit dem Plan."""
+    stand = lz.abruf.data
+    uni = lz.abruf.unifi.clients if lz.abruf.unifi is not None else {}
+    out = []
+    for mac, g in stand.geraete.items():
+        c = uni.get(mac.upper()) if mac in stand.unifi_macs else None
+        out.append(
+            pl.Ist(
+                mac=mac.upper(),
+                ip=g.ip,
+                aktiv=g.aktiv,
+                name=ohne_mac(g.name),
+                fest=bool(c.fest) if c else g.quelle == "Static",
+                netz=uf.netz_text(c) if c else "",
+            )
+        )
+    return out
+
+
+def _treffer(lz: Laufzeit) -> list[pl.Treffer]:
+    p = lz.einstellungen.ip_plan
+    return pl.abgleich(p, _ist(lz)) if p is not None else []
+
+
+def _netzname(n: pl.Netz | None) -> str:
+    if n is None:
+        return ""
+    return f"{n.name} {n.vlan}" if n.vlan else n.name
+
+
+def plan_daten(lz: Laufzeit, sprache_: str) -> dict[str, Any]:
+    """Teil „Plan“: Zahlen je Status und je Gerät Soll, Ist und was zu tun ist."""
+    p = lz.einstellungen.ip_plan
+    if p is None:
+        return {"vorhanden": False}
+    treffer = _treffer(lz)
+    zeilen = []
+    for x in sorted(
+        treffer,
+        key=lambda x: (
+            pl.STATUS.index(x.status),
+            (x.plan or x.ist).name.lower() if (x.plan or x.ist) else "",
+        ),
+    ):
+        g, i = x.plan, x.ist
+        unter = (
+            " · ".join(
+                v
+                for v in (
+                    g.raum,
+                    _netzname(x.netz_plan),
+                    t("Plan {ip}", sprache_, ip=g.ip) if g.ip else "",
+                )
+                if v
+            )
+            if g
+            else " · ".join(v for v in (i.netz if i else "", i.ip if i else "") if v)
+        )
+        zeilen.append(
+            {
+                "status": x.status,
+                "name": g.name if g else (i.name if i else ""),
+                "unter": unter,
+                "kurz": pl.kurz(x, sprache_),
+                "rot": x.status == pl.NETZ
+                or (x.status == pl.FEHLT and g is not None and g.eingebaut is not False),
+                "id": vl.geraete_id(i.mac, lz.salz) if i else None,
+                "plan": None
+                if g is None
+                else {
+                    "ip": g.ip,
+                    "netz": _netzname(x.netz_plan),
+                    "modell": g.modell,
+                    "funktion": g.funktion,
+                    "raum": g.raum,
+                    "bedienung": g.bedienung,
+                    "eingebaut": g.eingebaut,
+                },
+                "ist": None
+                if i is None
+                else {
+                    "ip": i.ip,
+                    "netz": i.netz or _netzname(x.netz_ist),
+                    "aktiv": i.aktiv,
+                    "fest": i.fest,
+                },
+                "was_tun": pl.was_tun(x, sprache_),
+            }
+        )
+    return {
+        "vorhanden": True,
+        "quelle": p.quelle,
+        "datum": p.datum,
+        "geplant": len(p.geraete),
+        "zahlen": pl.zahlen(treffer),
+        "zeilen": zeilen,
+    }
+
+
+async def plan(hass: HomeAssistant, lz: Laufzeit) -> dict[str, Any]:
+    return await hass.async_add_executor_job(plan_daten, lz, sprache(hass))
+
+
+def _knoten(k: uf.Knoten, abw: dict[str, str]) -> dict[str, Any]:
+    return {
+        "art": k.art,
+        "name": ohne_mac(k.name),
+        "ip": k.ip,
+        "port": k.port,
+        "poe": k.poe,
+        "link": k.link,
+        "verbunden": k.verbunden,
+        "netz": k.netz,
+        "vlan": k.vlan,
+        "signal": k.signal,
+        "ports": list(k.ports) if k.ports else None,
+        "abw": abw.get(k.mac.upper(), ""),
+        "kinder": [_knoten(x, abw) for x in k.kinder],
+        "wlan": [_knoten(x, abw) for x in k.wlan],
+    }
+
+
+def topologie_daten(lz: Laufzeit, sprache_: str) -> dict[str, Any] | None:
+    """Karte mit UniFi: Baum ab dem Gateway und je Netz eine Karte (Subnetz, Gateway, DHCP aus dem Plan)."""
+    u = lz.abruf.unifi
+    if u is None or u.topo is None:
+        return None
+    treffer = _treffer(lz)
+    abw: dict[str, str] = {
+        x.ist.mac: pl.kurz(x, sprache_)
+        for x in treffer
+        if x.ist is not None and x.status in (pl.IP, pl.NETZ, pl.NEU)
+    }
+    for c in u.clients.values():
+        if c.aktiv and c.signal is not None and c.signal < UNIFI_SCHWACH_DBM:
+            abw.setdefault(c.mac, t("schwach", sprache_))
+    p = lz.einstellungen.ip_plan
+    netze: dict[str, dict[str, Any]] = {}
+    for c in u.clients.values():
+        if not c.aktiv or not c.netz:
+            continue
+        n = netze.setdefault(
+            c.netz,
+            {
+                "name": c.netz,
+                "vlan": c.vlan,
+                "online": 0,
+                "fest": 0,
+                "dhcp": 0,
+                "ip": c.ip,
+                "filter": uf.netz_text(c),  # derselbe Schlüssel wie „netz“ der Knoten
+            },
+        )
+        n["online"] += 1
+        n["fest" if c.fest else "dhcp"] += 1
+    karten = []
+    for n in sorted(netze.values(), key=lambda n: (-n["online"], n["name"])):
+        pn = next((x for x in p.netze if x.vlan and x.vlan == n["vlan"]), None) if p else None
+        if pn is None and p is not None:
+            pn = pl.netz_von(n["ip"], p.netze)
+        teile = n["ip"].split(".")
+        sub = pn.subnetz if pn else (".".join(teile[:3]) + ".0/24" if len(teile) == 4 else "")
+        abw_n = [
+            x
+            for x in treffer
+            if x.status in (pl.IP, pl.NETZ, pl.NEU, pl.FEHLT)
+            and ((x.netz_plan and x.netz_plan == pn) or (x.netz_ist and x.netz_ist == pn))
+        ]
+        z = pl.zahlen(abw_n)
+        hinweis = " · ".join(
+            v
+            for v in (
+                t("{n} nicht im Plan", sprache_, n=z[pl.NEU]) if z[pl.NEU] else "",
+                t("{n} geplante fehlen", sprache_, n=z[pl.FEHLT]) if z[pl.FEHLT] else "",
+                t("{n} Abweichungen", sprache_, n=z[pl.IP] + z[pl.NETZ])
+                if z[pl.IP] + z[pl.NETZ]
+                else "",
+            )
+            if v
+        )
+        karten.append(
+            {
+                "name": n["name"].split(" · ")[0],
+                "vlan": n["vlan"],
+                "online": n["online"],
+                "fest": n["fest"],
+                "dhcp": n["dhcp"],
+                "subnetz": sub,
+                "gateway": (pn.gateway if pn and pn.gateway else ".1"),
+                "dhcp_bereich": (
+                    f"{pn.dhcp} (Plan)" if pn and pn.dhcp else t("automatisch", sprache_)
+                ),
+                "im_plan": pn is not None,
+                "hinweis": hinweis if p else "",
+                "filter": n["filter"],
+            }
+        )
+    return {
+        "baum": _knoten(u.topo, abw),
+        "netze": karten,
+        "plan": p is not None,
+        "fritz": uf.FRITZ in lz.abruf.quellen,  # Sternkarte der Box umschaltbar
     }

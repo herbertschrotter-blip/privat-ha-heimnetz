@@ -440,6 +440,33 @@ select.w-ziel { max-width: 58%; } .ga-warnen .seg { flex: none; }
 .ui-ap small { color: var(--ink2); font-size: 12px; display: block; }
 .ui-last { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink2) 20%, transparent); overflow: hidden; margin: 4px 0 6px; max-width: 160px; }
 .ui-last i { display: block; height: 100%; background: var(--nk-gruen); } .ui-last i.amber { background: var(--amber); }
+/* UniFi Etappe 3: Topologie und Plan (1.13 Version 0.1) */
+.tp-baum { display: flex; flex-direction: column; font-size: 13px; }
+.tp-k { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 0 6px 8px; border-left: 2px solid var(--panel-rand); }
+.tp-k.e0 { border-left: 0; padding-left: 0; }
+.tp-k .rund { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--panel-rand); font-size: 15px; }
+.tp-k b { font-weight: 600; } .tp-k small { display: block; color: var(--ink2); font-size: 11.5px; }
+.tp-k .rechts { font-size: 12px; color: var(--ink2); text-align: right; }
+.tp-port { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 7px; background: color-mix(in srgb, var(--ink2) 15%, transparent); color: var(--ink2); margin-right: 6px; }
+.tp-vl { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 8px; margin-right: 4px; font-weight: 600; background: color-mix(in srgb, var(--ink2) 20%, transparent); color: var(--ink2); }
+.tp-vl.v1 { background: color-mix(in srgb, var(--nk-gruen) 22%, transparent); color: var(--nk-gruen); }
+.tp-vl.v2 { background: color-mix(in srgb, var(--blau) 22%, transparent); color: var(--blau); }
+.tp-vl.v3 { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
+.tp-vl.v5 { background: color-mix(in srgb, var(--s5) 30%, transparent); color: var(--ink); }
+.tp-ab { color: var(--amber); font-weight: 600; } .tp-ab.rot { color: var(--rot); }
+.tp-gruppe { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 2px 0 6px; }
+.tp-netze { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+.tp-netz { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.tp-netz h4 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 12.5px; margin: 0; }
+.tp-dl dt { color: var(--ink2); } .tp-dl dd { margin: 0; }
+.tp-bel { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink2) 18%, transparent); overflow: hidden; display: flex; }
+.tp-bel i { display: block; height: 100%; } .tp-bel i.fest { background: var(--blau); } .tp-bel i.dhcp { background: var(--nk-gruen); }
+.tp-zahlen { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.tp-zahlen .chip { font-size: 12px; padding: 4px 11px; } .tp-zahlen .chip.on { background: rgba(255,255,255,.2); color: var(--ink); font-weight: 700; }
+.tp-zeile { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--panel-rand); font-size: 13px; cursor: pointer; }
+.tp-zeile small { display: block; color: var(--ink2); font-size: 11.5px; } .tp-zeile .r { text-align: right; font-size: 12px; }
+.tp-quelle { font-size: 12px; color: var(--ink2); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .lb-innen { position: relative; } /* Linie an der Knotenreihe verankert (20.12.2026: lag versetzt) */
 .lb-draht { position: absolute; left: 12.5%; right: 12.5%; top: 24px; height: 4px; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; }
 .lb-draht i { display: block; height: 4px; margin: 0 28px; border-radius: 2px; position: relative; overflow: hidden; background: color-mix(in srgb, var(--nk-gruen) 35%, transparent); }

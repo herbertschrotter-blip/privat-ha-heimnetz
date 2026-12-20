@@ -709,6 +709,13 @@ nachgetragen.
   oder DHCP) – mit eigener Erinnerung für das Journal; die Befunde der Box sehen nur deren Geräte. Neben UniFi lesen
   Geräte- und Internet-Warnungen das UniFi-Gateway als Router. Den Verlauf der WANs schreibt Heimnetz selbst (Tabelle
   `wan`, je Abruf, 31 Tage), weil UniFi nur den Moment liefert.
+- **Etappe 3 (0.43.0):** Der IP-Plan (Herberts Excel, Blätter „IP-Plan“ und „Geräteliste“) wird über Claude mit
+  einem lokalen Werkzeug eingelesen (`tools/plan_einlesen.py`, nicht im Repo; die Kennwort-Spalten liest es nie) und über
+  `heimnetz/plan/setzen` (nur Admins) im Einstellungsspeicher abgelegt – nie im Repo. Das Netz „Privat“ des Plans wird
+  zum Standardnetz 192.168.1.0/24 (Herbert: bleibt so). Abgleich über die Hardware-Adresse, sonst die IP; andere
+  Hardware auf der Soll-IP gilt nicht als Treffer. Die Topologie baut Heimnetz aus den Uplinks der UniFi-Geräte und den
+  Ports bzw. Access Points der Clients. Subnetz und DHCP-Bereich kommen aus dem Plan, weil „UniFi Network“ die Netze
+  nicht lädt.
 - In Etappen, je mit Mockup: 1 Erkennung und Übersicht (0.41.0) · 2 Geräte und Internet · 3 Topologie mit VLANs und
   Abgleich mit dem IP-Plan (aus Herberts Excel, nur im HA-Speicher, nie im Repo, ohne Kennwörter) · 4 Verbrauch gesamt,
   je Gerät, je VLAN und je App (Datenverkehrserkennung in UniFi) · 5 Protokoll aus UniFi-Ereignissen und Befunde ·
